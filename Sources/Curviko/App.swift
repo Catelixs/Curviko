@@ -140,6 +140,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             MainActor.assumeIsolated { self?.store.checkDaily() }
         }
         updates.tolerance = 600
+        // Self-repair once a minute, in case macOS dropped our cursors.
+        let repair = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in MainActor.assumeIsolated { SystemCursor.shared.reassert() } }
+        repair.tolerance = 10
         // Test hook: only works together with a test address for the updater.
         if ProcessInfo.processInfo.environment["CURVIKO_UPDATE_TEST"] != nil, CommandLine.arguments.contains("--update-now") {
             Updater.check { [weak self] in
@@ -281,6 +284,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func updatePause() {
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
         store.isPaused = store.pausedByKey || store.prefs.pausedApps.contains(front)
+        // Another app in front: make sure it shows our cursor and not macOS's own.
+        let check = Timer(timeInterval: 0.3, repeats: false) { _ in MainActor.assumeIsolated { SystemCursor.shared.reassert() } }
+        RunLoop.main.add(check, forMode: .common)
         // A theme means drawing new cursors, so not for apps you only pass by.
         frontTimer?.invalidate()
         let t = Timer(timeInterval: 0.15, repeats: false) { [weak self] _ in

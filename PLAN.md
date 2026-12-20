@@ -52,6 +52,10 @@
 - Bijwerken met één klik: Curviko vraagt GitHub één keer per dag naar de nieuwste versie (uit te zetten), downloadt de dmg, controleert de SHA-256 en handtekening, vervangt zichzelf en start opnieuw.
 - UI: "Pauzeren in apps" staat nu bij Automatisch naast "Thema per app"; uitleg bij "Wissel van thema"; duidelijkere schakelaars in Instellingen; nieuwe sectie "Over Curviko".
 
+## Al klaar (1.2.2)
+- Zelfherstel: als een andere app vooraan komt, en elke minuut, controleert Curviko of de eigen cursors nog geregistreerd staan. Zijn ze weg of veranderd, dan zet hij ze terug; anders meldt hij ze opnieuw aan, zodat de app vooraan niet de macOS-cursor blijft tonen. Kost ongeveer 5 ms per keer.
+- Open: een tester zag de eigen cursor alleen in Curviko en het Dock. Eén keer nagebootst met de bewegende Oceaan-cursor, daarna niet meer.
+
 ## Hierna
 - Meer aanpassingen en kleine details
 

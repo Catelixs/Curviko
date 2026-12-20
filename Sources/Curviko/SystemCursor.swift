@@ -334,6 +334,29 @@ final class SystemCursor {
         }
     }
 
+    /// Self-repair, after another app comes to the front and once a minute: checks that our cursors are still
+    /// registered, puts them back when macOS or another program removed them, and announces them again,
+    /// so the app in front does not hold on to macOS's own cursor.
+    func reassert() {
+        guard isSupported else { return }
+        var seed: Int32 = 0
+        for role in replaced where down != role && resting != role && onceTimers[role] == nil {
+            guard let l = looks[role] else { continue }
+            let r = l.normal.still ?? l.normal.moving
+            let targets = names(role).filter { role == .hand || read($0) != nil }
+            if targets.isEmpty { continue }
+            if targets.contains(where: { n in read(n).map { $0.size != r.size || $0.frames != r.frames || $0.hotspot != r.hotspot } ?? true }) {
+                show(r, role)
+            } else {
+                for name in targets { _ = setFn?(connection, name, &seed) }
+            }
+        }
+        if let d = appliedToOthers, read(Self.others[0])?.size.width != CGFloat(d.size.rounded()) {
+            appliedToOthers = nil
+            applyToOthers(d)
+        }
+    }
+
     func restoreAll() {
         for role in CursorRole.allCases { _ = restore(role) }
         restoreOthers()
