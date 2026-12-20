@@ -8,6 +8,8 @@
 
 [English](README.md) · **Nederlands**
 
+> **Bèta:** Curviko is nog in bèta. We werken hard aan een volledige versie, dus er kan nog van alles veranderen en niet alles werkt misschien al. Iets gevonden? [Laat het ons weten](https://github.com/Catelixs/Curviko/issues).
+
 ### [⬇︎ Download Curviko](https://github.com/catelixs/Curviko/releases/latest/download/Curviko.dmg)
 
 macOS 14 of nieuwer · Apple Silicon en Intel · gratis

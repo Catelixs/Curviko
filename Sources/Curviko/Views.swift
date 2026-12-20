@@ -926,7 +926,11 @@ struct SettingsView: View {
             Section(L("Over Curviko")) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Curviko " + Updater.version)
+                        HStack(spacing: 6) {
+                            Text("Curviko " + Updater.version)
+                            Text(L("Bèta")).font(.caption.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 1)
+                                .background(Color.orange.opacity(0.2), in: Capsule()).foregroundStyle(.orange)
+                        }
                         if let new = store.newVersion, !store.isUpdating {
                             Text(String(format: L("Versie %@ staat klaar. Je cursors en instellingen blijven bewaard."), new.version))
                                 .font(.caption).foregroundStyle(.secondary)
@@ -946,6 +950,14 @@ struct SettingsView: View {
                 Toggle(isOn: pref(\.checkForUpdates)) {
                     Text(L("Elke dag naar updates zoeken"))
                     Text(L("Vraagt GitHub alleen wat de nieuwste versie is. Er gaat niets over jou of je Mac mee."))
+                }
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("Curviko is nog in bèta"))
+                        Text(L("We werken hard aan een volledige versie. Zie je iets geks? Laat het ons weten.")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(L("Meld een probleem")) { NSWorkspace.shared.open(URL(string: "https://github.com/\(Updater.repository)/issues")!) }
                 }
                 HStack {
                     Text(L("Na stoppen komt de normale macOS-cursor terug.")).font(.caption).foregroundStyle(.secondary)
