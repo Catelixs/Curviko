@@ -1,0 +1,383 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The step with the buddy.
+struct BuddyView: View {
+    @ObservedObject var store: Store
+    @ViewState private var importing = false
+    @ViewState private var sheet: Sheet?
+
+    private struct Sheet: Identifiable {
+        let id = UUID()
+        var buddy: OwnBuddy?
+        var cut: (SpriteSheet, String, URL)?
+    }
+
+    var body: some View {
+        let b = store.buddy
+        ScrollView {
+            VStack(spacing: 16) {
+                Panel(title: L("Cursor Buddy")) {
+                    SettingRow(title: L("Een vriendje dat je cursor volgt")) { Toggle(L("Cursor Buddy"), isOn: bind(\.isOn)).toggleStyle(.switch) }
+                    if b.isOn, let blocker = store.buddyBlocker { BlockerRow(blocker: blocker, isCard: false).font(.callout) }
+                    grid(L("Getekend"), BuddyKind.drawn)
+                    grid(L("Pixeldieren"), BuddyKind.animals)
+                    grid(L("Insecten"), BuddyKind.bugs)
+                    grid(L("Monstertjes"), BuddyKind.monsters)
+                    title(L("Van jou"))
+                    LazyVGrid(columns: Self.columns, spacing: 10) {
+                        ForEach(b.pals) { p in pal(p) }
+                        action(L("Maak zelf"), "plus") { sheet = Sheet(buddy: nil) }
+                        action(L("Importeer"), "square.and.arrow.down") { importing = true }
+                    }
+                    Text(L("Importeer een foto, een GIF, een spritesheet of een buddy van iemand anders. Je kunt het bestand ook hierheen slepen."))
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Divider()
+                    looks
+                }
+                Panel(title: L("Gedrag")) {
+                    slider(L("Grootte"), \.size, 28...160)
+                    slider(L("Afstand tot je cursor"), \.distance, 0...200)
+                    slider(L("Snelheid"), \.speed, 0.3...3)
+                    SettingRow(title: L("Springt als je klikt")) { Toggle(L("Springt als je klikt"), isOn: bind(\.jumps)).toggleStyle(.switch).controlSize(.small) }
+                    SettingRow(title: L("Valt in slaap")) {
+                        if b.sleeps {
+                            Text(L("Na") + " \(Int(b.sleepAfter)) " + L("seconden")).foregroundStyle(.secondary).monospacedDigit()
+                            Slider(value: Binding(get: { b.sleepAfter }, set: { store.buddy.sleepAfter = $0.rounded() }), in: 3...60) { Text(L("Valt in slaap")) }.frame(width: 140)
+                        }
+                        Toggle(L("Valt in slaap"), isOn: bind(\.sleeps)).toggleStyle(.switch).controlSize(.small)
+                    }
+                }
+                .disabled(!b.isOn || !b.isComplete)
+                Text(L("Je buddy blijft bij je, welk thema je ook kiest.")).font(.callout).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 20).padding(.bottom, 20)
+        }
+        .dropDestination(for: URL.self) { urls, _ in urls.first.map(open) ?? false }
+        .fileImporter(isPresented: $importing, allowedContentTypes: UTType.pictures + [BuddyFile.type]) { result in
+            if case .success(let url) = result { open(url) }
+        }
+        .sheet(item: $sheet) { s in
+            BuddyMaker(store: store, buddy: s.buddy, cut: s.cut) { sheet = nil }
+        }
+    }
+
+    @discardableResult
+    private func open(_ url: URL) -> Bool {
+        switch store.openBuddy(url) {
+        case .done: return true
+        case .make(let b): sheet = Sheet(buddy: b); return true
+        case .cut(let s, let name, let url): sheet = Sheet(cut: (s, name, url)); return true
+        case .failed: return false
+        }
+    }
+
+    // MARK: Choosing
+
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 5)
+    private func title(_ t: String) -> some View { Text(t).font(.callout.weight(.medium)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader) }
+
+    @ViewBuilder
+    private func grid(_ name: String, _ kinds: [BuddyKind]) -> some View {
+        title(name)
+        LazyVGrid(columns: Self.columns, spacing: 10) {
+            ForEach(kinds) { k in
+                let on = store.buddy.kind == k
+                tile(k.title, face(k), on: on) {
+                    // Choosing one means you want to see it.
+                    var b = store.buddy
+                    if b.kind != k { b.main = nil; b.second = nil; b.hue = 0 }
+                    b.kind = k
+                    b.isOn = true
+                    store.buddy = b
+                }
+            }
+        }
+    }
+
+    private func pal(_ p: OwnBuddy) -> some View {
+        var s = BuddySettings()
+        (s.kind, s.pals, s.pal, s.size) = (.own, [p], p.id, 56)
+        return tile(p.name, BuddyStudio.face(s), on: store.buddy.kind == .own && store.buddy.pal == p.id) {
+            var b = store.buddy
+            (b.kind, b.pal, b.isOn) = (.own, p.id, true)
+            store.buddy = b
+        }
+        .contextMenu { menu(p) }
+    }
+
+    @ViewBuilder
+    private func menu(_ p: OwnBuddy) -> some View {
+        Button(L("Aanpassen…")) { sheet = Sheet(buddy: p) }
+        Button(L("Dupliceren")) { store.duplicate(p) }
+        Button(L("Bewaar als bestand…")) { store.export(p) }
+        Divider()
+        Button(L("Verwijderen"), role: .destructive) { store.delete(p) }
+    }
+
+    private func face(_ k: BuddyKind) -> CursorFace? {
+        var s = BuddySettings()
+        if store.buddy.kind == k { (s.main, s.second, s.hue) = (store.buddy.main, store.buddy.second, store.buddy.hue) }
+        s.kind = k
+        s.size = 56
+        return BuddyStudio.face(s)
+    }
+
+    private func tile(_ name: String, _ face: CursorFace?, on: Bool, _ choose: @escaping () -> Void) -> some View {
+        Button(action: choose) {
+            VStack(spacing: 6) {
+                FaceView(face: face, side: 56)
+                Text(name).font(.callout).lineLimit(1)
+            }
+            .padding(.horizontal, 4).frame(maxWidth: .infinity).padding(.vertical, 10)
+            .modifier(Card(selected: on, hovering: false))
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func action(_ name: String, _ symbol: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            VStack(spacing: 6) {
+                Image(systemName: symbol).font(.system(size: 24)).foregroundStyle(Color.accent).frame(width: 56, height: 56)
+                Text(name).font(.callout).lineLimit(1)
+            }
+            .padding(.horizontal, 4).frame(maxWidth: .infinity).padding(.vertical, 10)
+            .modifier(Card(selected: false, hovering: false))
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// What can be changed about the chosen buddy.
+    @ViewBuilder
+    private var looks: some View {
+        let b = store.buddy
+        if let p = b.friend {
+            SettingRow(title: p.name) {
+                Button(L("Aanpassen…")) { sheet = Sheet(buddy: p) }
+                Menu(L("Meer")) { menu(p) }.fixedSize()
+            }
+        } else if b.kind.isSprite {
+            SettingRow(title: L("Kleur")) {
+                if b.hue != 0 { Button(L("Origineel")) { store.buddy.hue = 0 }.buttonStyle(.link) }
+                Slider(value: bind(\.hue), in: -180...180) { Text(L("Kleur")) }.frame(width: 160)
+                Button(L("Zelf hertekenen…")) { if let c = store.ownCopy(of: b.kind) { sheet = Sheet(buddy: c) } }
+            }
+        } else if b.kind != .own {
+            SettingRow(title: L("Kleuren")) {
+                if b.main != nil || b.second != nil { Button(L("Origineel")) { store.buddy.main = nil; store.buddy.second = nil }.buttonStyle(.link) }
+                ColorPicker(L("Kleur 1"), selection: Binding(get: { b.colors.0.color }, set: { store.buddy.main = RGBA($0) }), supportsOpacity: false)
+                ColorPicker(L("Kleur 2"), selection: Binding(get: { b.colors.1.color }, set: { store.buddy.second = RGBA($0) }), supportsOpacity: false)
+            }
+        }
+    }
+
+    private func slider(_ title: String, _ key: WritableKeyPath<BuddySettings, Double>, _ range: ClosedRange<Double>) -> some View {
+        SettingRow(title: title) { Slider(value: bind(key), in: range) { Text(title) }.frame(width: 240) }
+    }
+    private func bind<T>(_ key: WritableKeyPath<BuddySettings, T>) -> Binding<T> {
+        Binding(get: { store.buddy[keyPath: key] }, set: { store.buddy[keyPath: key] = $0 })
+    }
+}
+
+extension BuddyMood {
+    var title: String { self == .walk ? L("Lopen") : self == .sit ? L("Zitten") : L("Slapen") }
+}
+
+/// Makes or changes a buddy: a picture for sitting, walking and sleeping. Everything happens in this one sheet.
+struct BuddyMaker: View {
+    let store: Store
+    @ViewState var buddy: OwnBuddy?
+    @ViewState var cut: (SpriteSheet, String, URL)?
+    let close: () -> Void
+
+    private enum Step: Equatable { case overview, emoji(BuddyMood), draw(BuddyMood) }
+    @ViewState private var step = Step.overview
+    @ViewState private var importing: BuddyMood?
+    @ViewState private var film = PixelFrames([PixelArt()])
+    @ViewState private var pen = PixelPen()
+
+    var body: some View {
+        Group {
+            if let c = cut {
+                SheetCutter(sheet: c.0, name: c.1) { new in
+                    buddy = new
+                    cut = nil
+                } whole: {
+                    if let d = store.buddyPicture(c.2) { buddy = OwnBuddy(name: c.1, sit: d); cut = nil }
+                } cancel: { cancel() }
+            } else {
+                switch step {
+                case .overview: overview
+                case .emoji(let mood): emoji(mood)
+                case .draw(let mood): draw(mood)
+                }
+            }
+        }
+        .fileImporter(isPresented: Binding(get: { importing != nil }, set: { if !$0 { importing = nil } }), allowedContentTypes: UTType.pictures) { [mood = importing] result in
+            if let mood, case .success(let url) = result, let d = store.buddyPicture(url) { set(d, mood) }
+        }
+    }
+
+    private func cancel() { store.sweep(); close() }
+
+    private func set(_ d: CursorDesign, _ mood: BuddyMood) {
+        if buddy != nil { buddy![mood] = d } else {
+            buddy = OwnBuddy(name: "", sit: d)
+            // Emoji of animals look to the left.
+            if case .sticker(let s) = d.source, case .emoji = s.picture { buddy!.facing = .left }
+        }
+    }
+
+    private var overview: some View {
+        VStack(spacing: 18) {
+            Text(L("Jouw buddy")).font(.headline)
+            HStack(spacing: 14) { ForEach([BuddyMood.sit, .walk, .sleep], id: \.self, content: slot) }
+            if let b = buddy {
+                HStack {
+                    Text(L("Naam"))
+                    TextField(L("Mijn buddy"), text: Binding(get: { b.name }, set: { buddy?.name = $0 })).frame(width: 170)
+                    Spacer()
+                    Text(L("Plaatje kijkt naar"))
+                    Picker(L("Plaatje kijkt naar"), selection: Binding(get: { b.facing }, set: { buddy?.facing = $0 })) { ForEach(OwnBuddy.Facing.allCases) { Text($0.title).tag($0) } }
+                        .labelsHidden().fixedSize()
+                }
+                Text(L("Zo weet Curviko wanneer je buddy zich moet omdraaien.")).font(.callout).foregroundStyle(.secondary)
+            } else {
+                Text(L("Begin met een plaatje voor zitten. Lopen en slapen mag je overslaan: Curviko laat je buddy dan zelf bewegen.")).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button(L("Annuleer"), role: .cancel, action: cancel).keyboardShortcut(.cancelAction)
+                Button(L("Bewaar")) { if let buddy { store.keep(buddy) }; close() }.keyboardShortcut(.defaultAction).disabled(buddy == nil)
+            }
+        }
+        .padding(20).frame(width: 600)
+    }
+
+    private func slot(_ mood: BuddyMood) -> some View {
+        VStack(spacing: 10) {
+            Text(mood.title).font(.callout.weight(.medium))
+            Group {
+                if let b = buddy, let f = BuddyStudio.film(b, mood, left: b.facing == .left, pixels: 192) {
+                    FaceView(face: BuddyStudio.face(f, 96), side: 96)
+                } else {
+                    Image(systemName: mood == .sit ? "photo.badge.plus" : "minus").font(.system(size: 26)).foregroundStyle(.secondary).frame(width: 96, height: 96)
+                }
+            }
+            if mood != .sit, let b = buddy { Text(b[mood] == nil ? L("Gaat vanzelf") : L("Eigen plaatje")).font(.caption).foregroundStyle(.secondary) } else { Text(" ").font(.caption) }
+            Menu(L("Kies…")) {
+                Button(L("Emoji…")) { step = .emoji(mood) }
+                Button(L("Foto of GIF…")) { importing = mood }
+                Button(buddy.flatMap { PixelFrames(($0[mood] ?? $0.sit).source) } == nil ? L("Zelf tekenen") : L("Tekening aanpassen…")) { start(mood) }
+                if !store.state.designs.isEmpty {
+                    Menu(L("Mijn cursors")) { ForEach(store.state.designs) { d in Button(store.title(d)) { set(OwnBuddy.picture(d), mood) } } }
+                }
+                if mood != .sit, buddy?[mood] != nil { Divider(); Button(L("Gaat vanzelf")) { buddy?[mood] = nil } }
+            }
+            .fixedSize().disabled(mood != .sit && buddy == nil)
+            .accessibilityLabel(mood.title + ": " + L("Kies…"))
+        }
+        .padding(.vertical, 14).frame(maxWidth: .infinity)
+        .modifier(Card(selected: false, hovering: false))
+    }
+
+    private func emoji(_ mood: BuddyMood) -> some View {
+        VStack(spacing: 12) {
+            Text(L("Kies een emoji")).font(.headline)
+            EmojiPicker { set(OwnBuddy.picture(.sticker("", .emoji($0))), mood); step = .overview }
+            HStack { Spacer(); Button(L("Terug")) { step = .overview }.keyboardShortcut(.cancelAction) }
+        }
+        .padding(20).frame(width: 600, height: 520)
+    }
+
+    /// Starts with what is there, so walking can be made by changing the picture for sitting a little.
+    private func start(_ mood: BuddyMood) {
+        film = buddy.flatMap { PixelFrames(($0[mood] ?? $0.sit).source) }?.editable ?? PixelFrames([PixelArt()])
+        pen = PixelPen()
+        step = .draw(mood)
+    }
+
+    private func draw(_ mood: BuddyMood) -> some View {
+        VStack(spacing: 14) {
+            Text(L("Tekenen") + ": " + mood.title).font(.headline)
+            HStack(alignment: .top, spacing: 20) {
+                PixelBoard(pen: $pen, film: $film, hotspot: .constant(.zero), changed: {}, hasHotspot: false)
+                VStack(alignment: .leading, spacing: 14) {
+                    PixelControls(pen: $pen, film: $film) {}
+                    HStack {
+                        Spacer()
+                        Button(L("Terug")) { step = .overview }.keyboardShortcut(.cancelAction)
+                        Button(L("Klaar")) { set(OwnBuddy.picture(film), mood); step = .overview }.keyboardShortcut(.defaultAction).disabled(film.frames.allSatisfy(\.isEmpty))
+                    }
+                }
+                .frame(width: 250)
+            }
+        }
+        .padding(20)
+    }
+}
+
+/// Shows where a sheet with sprites is cut, and which row is for what.
+struct SheetCutter: View {
+    @ViewState var sheet: SpriteSheet
+    let name: String
+    let done: (OwnBuddy) -> Void
+    let whole: () -> Void
+    let cancel: () -> Void
+    @ViewState private var sit = 0
+    @ViewState private var walk = -1
+    @ViewState private var sleep = -1
+    @ViewState private var facing = OwnBuddy.Facing.right
+
+    private var result: OwnBuddy? { sheet.buddy(name, sit: min(sit, sheet.rows - 1), walk: row(walk), sleep: row(sleep), facing: facing) }
+    private func row(_ r: Int) -> Int? { r >= 0 && r < sheet.rows ? r : nil }
+
+    var body: some View {
+        let b = result, w = Double(sheet.image.width), h = Double(sheet.image.height), k = min(520 / w, 260 / h)
+        VStack(spacing: 14) {
+            Text(L("Meer beeldjes in één plaatje")).font(.headline)
+            Text(L("Klopt het raster? Kies dan welke rij voor wat is.")).foregroundStyle(.secondary)
+            Image(decorative: sheet.image, scale: 1).resizable().interpolation(.none).frame(width: w * k, height: h * k)
+                .overlay {
+                    Path { p in
+                        for i in 0...sheet.columns { let x = Double(i * sheet.cell.width) * k; p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: h * k)) }
+                        for i in 0...sheet.rows { let y = Double(i * sheet.cell.height) * k; p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: w * k, y: y)) }
+                    }
+                    .stroke(Color.accent.opacity(0.8), lineWidth: 1)
+                }
+                .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(.gray.opacity(0.18)))
+            HStack(spacing: 24) {
+                Stepper(L("Kolommen") + ": \(sheet.columns)", value: $sheet.columns, in: 1...min(64, sheet.image.width / 4))
+                Stepper(L("Rijen") + ": \(sheet.rows)", value: $sheet.rows, in: 1...min(64, sheet.image.height / 4))
+                Picker(L("Plaatje kijkt naar"), selection: $facing) { ForEach(OwnBuddy.Facing.allCases) { Text($0.title).tag($0) } }.fixedSize()
+            }
+            HStack(spacing: 14) {
+                mood(.sit, b, $sit)
+                mood(.walk, b, $walk)
+                mood(.sleep, b, $sleep)
+            }
+            HStack {
+                Button(L("Het is één plaatje"), action: whole)
+                Spacer()
+                Button(L("Annuleer"), role: .cancel, action: cancel).keyboardShortcut(.cancelAction)
+                Button(L("Volgende")) { if let b { done(b) } }.keyboardShortcut(.defaultAction).disabled(b == nil)
+            }
+        }
+        .padding(20).frame(width: 600)
+        .onAppear { if sheet.rows > 1 { walk = 1 } }
+    }
+
+    private func mood(_ m: BuddyMood, _ b: OwnBuddy?, _ choice: Binding<Int>) -> some View {
+        VStack(spacing: 8) {
+            if let b, let f = BuddyStudio.film(b, m, left: b.facing == .left, pixels: 128) { FaceView(face: BuddyStudio.face(f, 64), side: 64) } else { Color.clear.frame(width: 64, height: 64) }
+            Text(m.title).font(.callout.weight(.medium))
+            Picker(m.title, selection: choice) {
+                if m != .sit { Text(L("Gaat vanzelf")).tag(-1) }
+                ForEach(0..<sheet.rows, id: \.self) { Text(L("Rij") + " \($0 + 1)").tag($0) }
+            }
+            .labelsHidden().fixedSize()
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 10)
+        .modifier(Card(selected: false, hovering: false))
+    }
+}

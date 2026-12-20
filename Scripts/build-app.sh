@@ -1,0 +1,69 @@
+#!/bin/zsh
+# Builds a standalone Curviko.app with swift build (no Xcode required).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+# Apple Silicon and Intel in one app when the tools allow it; otherwise only for this Mac.
+if swift build -c release --arch arm64 --arch x86_64; then
+  BINARY="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Curviko"
+else
+  echo "Universal build unavailable; building for this Mac's architecture only." >&2
+  swift build -c release
+  BINARY="$(swift build -c release --show-bin-path)/Curviko"
+fi
+echo "Architectures: $(lipo -archs "$BINARY" 2>/dev/null || echo unknown)"
+[ -f Resources/AppIcon.icns ] || Scripts/make-icon.sh
+
+# Assemble outside Documents: macOS adds file attributes there that break signing.
+WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+APP="$WORK/Curviko.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BINARY" "$APP/Contents/MacOS/Curviko"
+strip -S -x "$APP/Contents/MacOS/Curviko"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+# The name in the Services menu follows the language of macOS.
+mkdir -p "$APP/Contents/Resources/nl.lproj" "$APP/Contents/Resources/en.lproj"
+echo '"Curviko: Read Aloud" = "Curviko: lees voor";' > "$APP/Contents/Resources/nl.lproj/ServicesMenu.strings"
+echo '"Curviko: Read Aloud" = "Curviko: Read Aloud";' > "$APP/Contents/Resources/en.lproj/ServicesMenu.strings"
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Curviko</string>
+  <key>CFBundleDisplayName</key><string>Curviko</string>
+  <key>CFBundleIdentifier</key><string>io.github.catelixs.curviko</string>
+  <key>CFBundleExecutable</key><string>Curviko</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleShortVersionString</key><string>1.2.0</string>
+  <key>CFBundleVersion</key><string>12</string>
+  <key>CFBundleDevelopmentRegion</key><string>nl</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSServices</key>
+  <array><dict>
+    <key>NSMenuItem</key><dict><key>default</key><string>Curviko: Read Aloud</string></dict>
+    <key>NSMessage</key><string>readAloud</string>
+    <key>NSPortName</key><string>Curviko</string>
+    <key>NSSendTypes</key><array><string>NSStringPboardType</string></array>
+    <key>NSRequiredContext</key><dict/>
+  </dict></array>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+xattr -cr "$APP"
+# With an Apple Developer account: SIGN_IDENTITY="Developer ID Application: …"
+if [ -n "${SIGN_IDENTITY:-}" ]; then
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+else
+  codesign --force --sign - "$APP"
+fi
+codesign --verify --strict "$APP"
+rm -rf "$ROOT/Curviko.app"
+ditto "$APP" "$ROOT/Curviko.app"
+echo "Built $ROOT/Curviko.app"

@@ -1,0 +1,84 @@
+<div align="center">
+
+<img src="docs/images/icon.png" width="128" alt="Curviko icon">
+
+# Curviko
+
+**Make your cursor your own.** Custom cursors, trails, motion blur, click effects and a little buddy that follows your mouse.
+
+**English** · [Nederlands](README.nl.md)
+
+### [⬇︎ Download Curviko](https://github.com/catelixs/Curviko/releases/latest/download/Curviko.dmg)
+
+macOS 14 or newer · Apple Silicon and Intel · free
+
+<img src="docs/images/themes.png" width="720" alt="The themes in Curviko">
+
+</div>
+
+## Install
+
+1. Download and open **Curviko.dmg**.
+2. Drag **Curviko** to **Applications**.
+3. Open Curviko. macOS shows a warning the first time; click **Done**.
+4. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Curviko.
+
+You do step 4 once per download. The warning appears because Apple has not checked Curviko; that needs a paid developer account. All source code is here, so you can also check or build the app yourself.
+
+## What can it do?
+
+- **35 themes**: a cursor, hand, text cursor and effects that belong together. Most of them move: flowing colours, flames, waves, northern lights, snow, falling code, a rainbow.
+- **Your own cursor** from an emoji, a photo or GIF, a shape, or pixel art you draw yourself. Show another picture while you click, or when the mouse rests. Windows cursors (`.cur` and `.ani`) work too.
+- **Pixel art studio** with frames for animation; export as PNG or GIF.
+- **Motion blur and trails**: ribbon, comet, dots, sparks, stars, bubbles, emoji, shadow.
+- **Click effects**: rings, waves, bursts, confetti, emoji, and a click sound.
+- **Cursor Buddy**: a cat, dog, ghost, robot or spaceship, 26 pixel animals, bugs and little monsters, or a buddy you make yourself. Import a photo, GIF or sprite sheet, and share your buddy as a file.
+- **Handy tools**: find my cursor, spotlight, highlight, presentation and game mode, hide the cursor when it rests, read selected text aloud.
+- **Automatic themes**: switch with light and dark mode, at set times, at random, or per app.
+- **Light on your Mac**: nothing is drawn while the mouse rests. Save energy on battery, or turn effects off there.
+- **English and Dutch**, to choose under Settings.
+
+<img src="docs/images/buddy.png" width="720" alt="Choosing a buddy">
+
+## Good to know
+
+Curviko changes the real macOS cursor with private system functions, because there is no public way to do this. That is also why it is not in the App Store, and a macOS update could break something. Your original cursors are saved first and come back when you quit Curviko, even after a crash at the next start.
+
+## Privacy
+
+No account, no ads, no tracking, and Curviko never goes online. Your pictures and settings stay in `~/Library/Application Support/Curviko`.
+
+## Remove
+
+Quit Curviko from the menu bar (your normal cursor comes back), turn off **Open at login** under Settings if you turned it on, and drag the app to the Trash. Delete `~/Library/Application Support/Curviko` to remove your settings too.
+
+## Build it yourself
+
+You don't need Xcode, only the Command Line Tools (`xcode-select --install`):
+
+```bash
+git clone https://github.com/catelixs/Curviko.git
+cd Curviko
+./Scripts/build-app.sh
+open Curviko.app
+```
+
+More technical details (in Dutch) are in [docs/ONTWIKKELING.md](docs/ONTWIKKELING.md).
+
+## Licence
+
+The code is available under the [MIT licence](LICENSE): use, change and share it as you like, as long as you include the licence text.
+
+The pictures that come with Curviko are all CC0 (public domain), made by others:
+
+| What | Maker | Licence |
+| --- | --- | --- |
+| Shapes | [Kenney, Cursor Pack](https://kenney.nl/assets/cursor-pack) | CC0 |
+| Pixel cursors | [Megabyte Games](https://megabyte-games.itch.io/mouse-cursor-pack) | CC0 |
+| Crosshairs | [CyanGlaz](https://cyanglaz.itch.io/animated-crosshair-cursor-pack) | CC0 |
+| Fox, rabbit, wolf, bear, deer, boar | [Animated wild animals](https://opengameart.org/content/animated-wild-animals) | CC0 |
+| Frog, owl, squirrel | [Seasons of Forest, free part](https://opengameart.org/node/185579) | CC0 |
+| Kitten, black cat | [LuizMelo, Pet Cats Pack](https://luizmelo.itch.io/pet-cat-pack) | CC0 |
+| Duckling | [pale-tale](https://pale-tale.itch.io/duck-animated-sprite) | CC0 |
+| Slime | [Pixel art animated slime](https://opengameart.org/content/pixel-art-animated-slime) | CC0 |
+| Bugs and little monsters | [hensji, 71 monsters animations](https://opengameart.org/content/71-monsters-animations) | CC0 |
