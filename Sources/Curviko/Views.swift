@@ -883,6 +883,15 @@ struct SettingsView: View {
                     if off { Text(store.cursorsEnabled ? L("Kies eerst een eigen pijl.") : L("Eigen cursors staan uit.")) }
                 }
                 .disabled(off)
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("Zie je ergens toch de gewone pijl?"))
+                        Text(L("Zet je cursor opnieuw neer. Curviko doet dit ook vanzelf als je van app wisselt.")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(L("Herstel cursor")) { store.repairCursors() }
+                }
+                .disabled(!store.cursorsEnabled)
             }
             Section(L("Effecten")) {
                 Toggle(L("Toon effecten"), isOn: Binding(get: { store.effects.enabled }, set: { store.effects.enabled = $0 }))

@@ -56,6 +56,13 @@ Curviko kijkt één keer per dag of er een nieuwe versie is. Is die er, dan zie 
 
 Curviko verandert de echte macOS-cursor met verborgen systeemfuncties, want een officiële manier bestaat niet. Daarom staat de app niet in de App Store, en kan een macOS-update iets kapotmaken. Je originele cursors worden eerst bewaard en komen terug als je Curviko stopt, en na een crash bij de volgende start.
 
+## Werkt iets niet?
+
+- **Je ziet ergens toch de gewone pijl:** Instellingen → Cursor → **Herstel cursor**. Curviko controleert dit ook zelf als je van app wisselt.
+- **Je wilt je gewone cursor terug:** stop Curviko via de menubalk. Ook na een crash zet de volgende start eerst de cursors van macOS terug.
+- **Curviko crasht steeds bij het starten:** na twee mislukte starts begint hij met je cursors, effecten en buddy uit. Zet ze één voor één aan om de oorzaak te vinden.
+- **Beschadigde instellingen:** Curviko bewaart een kopie van de laatste goede start en gebruikt die vanzelf.
+
 ## Privacy
 
 Geen account, geen reclame, geen tracking. Het enige wat Curviko online doet, is GitHub één keer per dag vragen wat de nieuwste versie is; er gaat niets over jou of je Mac mee, en je kunt het uitzetten. Je plaatjes en instellingen blijven op je Mac, in `~/Library/Application Support/Curviko`.

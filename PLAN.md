@@ -56,6 +56,12 @@
 - Zelfherstel: als een andere app vooraan komt, en elke minuut, controleert Curviko of de eigen cursors nog geregistreerd staan. Zijn ze weg of veranderd, dan zet hij ze terug; anders meldt hij ze opnieuw aan, zodat de app vooraan niet de macOS-cursor blijft tonen. Kost ongeveer 5 ms per keer.
 - Open: een tester zag de eigen cursor alleen in Curviko en het Dock. Eén keer nagebootst met de bewegende Oceaan-cursor, daarna niet meer.
 
+## Al klaar (1.2.3)
+- Veilige start na twee mislukte starts (cursors, effecten en buddy uit, met uitleg).
+- Reservekopie van de instellingen bij elke goede start; beschadigd bestand wordt daarmee hersteld.
+- Waarschuwing als Curviko vanaf de dmg draait. Bijwerken wacht tot de editor dicht is.
+- Knop "Herstel cursor" bij Instellingen → Cursor.
+
 ## Hierna
 - Meer aanpassingen en kleine details
 

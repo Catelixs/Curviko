@@ -181,6 +181,8 @@ enum ImageFiles {
 final class Store: ObservableObject {
     @Published private(set) var state: AppState
     @Published var message: String?
+    /// The settings could not be read, and the copy from an earlier start was used.
+    private(set) var restoredFromBackup = false
     /// A newer version on GitHub, once a check found one.
     @Published var newVersion: Updater.Release?
     /// What the last update check or installation did, shown under the version in Settings.
@@ -193,13 +195,21 @@ final class Store: ObservableObject {
     var onEffects: (EffectSettings) -> Void = { _ in }
 
     init() {
+        let previous = AppFolders.folder("").appendingPathComponent("instellingen-vorige.json")
         if let data = try? Data(contentsOf: Self.file) {
             if let saved = try? AppState.decode(data) {
                 state = Self.withoutOldStarters(saved)
+                // A copy that is known to work, in case the file gets damaged later.
+                try? data.write(to: previous, options: .atomic)
             } else {
                 // Never overwrite settings we cannot read.
                 try? data.write(to: AppFolders.folder("").appendingPathComponent("instellingen-onleesbaar.json"))
-                state = AppState()
+                if let copy = try? Data(contentsOf: previous), let saved = try? AppState.decode(copy) {
+                    state = Self.withoutOldStarters(saved)
+                    restoredFromBackup = true
+                } else {
+                    state = AppState()
+                }
             }
         } else {
             state = AppState()
@@ -914,6 +924,13 @@ final class Store: ObservableObject {
         saveTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.saveNow() }
         }
+    }
+
+    /// Forgets what was put in place and does it all again.
+    func repairCursors() {
+        SystemCursor.shared.forget()
+        applyCursors()
+        Notice.show(L("Cursor hersteld"), "checkmark.circle")
     }
 
     func saveNow() {

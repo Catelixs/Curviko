@@ -56,6 +56,13 @@ Curviko looks once a day whether there is a new version. When there is, **Update
 
 Curviko changes the real macOS cursor with private system functions, because there is no public way to do this. That is also why it is not in the App Store, and a macOS update could break something. Your original cursors are saved first and come back when you quit Curviko, even after a crash at the next start.
 
+## Something wrong?
+
+- **You still see the normal arrow somewhere:** Settings → Cursor → **Repair cursor**. Curviko also checks this by itself whenever you switch apps.
+- **Your normal cursor is back, always:** quit Curviko from the menu bar. Even after a crash, the next start puts macOS's own cursors back first.
+- **Curviko keeps crashing at start:** after two failed starts it starts with your cursors, effects and buddy turned off. Turn them on one by one to find the cause.
+- **Damaged settings:** Curviko keeps a copy from the last good start and uses it automatically.
+
 ## Privacy
 
 No account, no ads, no tracking. The only thing Curviko does online is ask GitHub once a day what the newest version is; nothing about you or your Mac is sent, and you can turn it off. Your pictures and settings stay on your Mac, in `~/Library/Application Support/Curviko`.

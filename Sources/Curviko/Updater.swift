@@ -158,6 +158,12 @@ extension Store {
     /// Downloads, checks and installs the new version, then restarts. Your cursors and settings stay.
     func installUpdate() {
         guard let release = newVersion, !isUpdating else { return }
+        // Restarting closes the editor, and what you were making would be lost.
+        if NSApp.windows.contains(where: { $0.attachedSheet != nil }) {
+            message = L("Sluit eerst de editor, dan kan Curviko bijwerken.")
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
         guard Updater.canInstall else {
             NSWorkspace.shared.open(Updater.releasesPage)
             return

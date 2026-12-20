@@ -78,6 +78,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             other.activate()
             exit(0)
         }
+        // Safe start: when the last two starts ended in a crash, begin with everything off.
+        let defaults = UserDefaults.standard
+        let failed = defaults.bool(forKey: "start-bezig") ? defaults.integer(forKey: "mislukte-starts") + 1 : 0
+        defaults.set(failed, forKey: "mislukte-starts")
+        defaults.set(true, forKey: "start-bezig")
+        let safeStart = failed >= 2
+        if safeStart {
+            store.cursorsEnabled = false
+            store.effects.enabled = false
+            store.buddy.isOn = false
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { Self.startWorked() }
         store.onEffects = { [weak self] in
             self?.engine.apply($0)
             self?.watchClicks()
@@ -156,7 +168,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             Notice.show(String(format: L("Curviko is bijgewerkt naar %@"), Updater.version), "checkmark.circle")
         }
         UserDefaults.standard.set(Updater.version, forKey: "versie")
-        if store.prefs.windowAtLaunch || !UserDefaults.standard.bool(forKey: "gestart") {
+        var mustShow = false
+        if safeStart {
+            store.message = L("Curviko stopte een paar keer onverwacht bij het starten. Daarom staan je eigen cursors, effecten en buddy nu uit. Zet ze één voor één weer aan om te zien wat het probleem gaf.")
+            mustShow = true
+        } else if store.restoredFromBackup {
+            store.message = L("Je instellingen waren beschadigd en zijn teruggezet van een reservekopie.")
+            mustShow = true
+        } else if Updater.isRunningFromDownload {
+            store.message = L("Sleep Curviko eerst naar de map Apps (Applications) en open hem daar. Anders werken bijwerken en openen bij inloggen niet.")
+            mustShow = true
+        }
+        if mustShow || store.prefs.windowAtLaunch || !UserDefaults.standard.bool(forKey: "gestart") {
             UserDefaults.standard.set(true, forKey: "gestart")
             showWindow()
         } else {
@@ -168,7 +191,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         cleanUp()
     }
 
+    nonisolated private static func startWorked() {
+        UserDefaults.standard.set(false, forKey: "start-bezig")
+        UserDefaults.standard.set(0, forKey: "mislukte-starts")
+    }
+
     private func cleanUp() {
+        // Quitting on purpose is not a failed start.
+        Self.startWorked()
         store.saveNow()
         hider.update(after: nil)
         rester.update(after: nil)
