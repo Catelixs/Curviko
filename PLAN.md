@@ -48,6 +48,10 @@
 - 26 pixelbuddy's (13 dieren, 3 insecten, 10 monstertjes), met een eigen kleur of helemaal zelf hertekend
 - Eigen buddy's: apart plaatje voor zitten, lopen en slapen; foto, GIF, emoji, tekening of spritesheet; delen als bestand
 
+## Al klaar (1.2.1)
+- Bijwerken met één klik: Curviko vraagt GitHub één keer per dag naar de nieuwste versie (uit te zetten), downloadt de dmg, controleert de SHA-256 en handtekening, vervangt zichzelf en start opnieuw.
+- UI: "Pauzeren in apps" staat nu bij Automatisch naast "Thema per app"; uitleg bij "Wissel van thema"; duidelijkere schakelaars in Instellingen; nieuwe sectie "Over Curviko".
+
 ## Hierna
 - Meer aanpassingen en kleine details
 

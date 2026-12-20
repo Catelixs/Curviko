@@ -280,6 +280,21 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         "Stem": "Voice",
         "Hoi! Ik ben Curviko. Zo klink ik als ik iets voorlees.": "Hi! I am Curviko. This is how I sound when I read something aloud.",
         "Tekst geselecteerd? Klik er met rechts op en kies Voorzieningen > Curviko: lees voor. Mooiere stemmen download je in Systeeminstellingen > Toegankelijkheid > Gesproken materiaal.": "Text selected? Right-click it and choose Services > Curviko: Read Aloud. Download nicer voices in System Settings > Accessibility > Spoken Content.",
+        "Zoeken…": "Checking…",
+        "Laat Curviko zelf van thema wisselen: mee met licht en donker, op vaste tijden of als verrassing.": "Let Curviko change the theme by itself: with light and dark mode, at set times, or as a surprise.",
+        "Gebruik eigen cursors": "Use custom cursors",
+        "Toon effecten": "Show effects",
+        "Je hebt de nieuwste versie.": "You have the latest version.",
+        "Zoeken lukte niet. Heb je internet?": "Could not check. Are you online?",
+        "Nieuwe versie downloaden…": "Downloading the new version…",
+        "Bijwerken lukte niet; download hem zelf.": "The update did not work; download it yourself.",
+        "Curviko is bijgewerkt naar %@": "Curviko was updated to %@",
+        "Bijwerken naar %@": "Update to %@",
+        "Over Curviko": "About Curviko",
+        "Versie %@ staat klaar. Je cursors en instellingen blijven bewaard.": "Version %@ is ready. Your cursors and settings are kept.",
+        "Zoek naar updates": "Check for updates",
+        "Elke dag naar updates zoeken": "Check for updates every day",
+        "Vraagt GitHub alleen wat de nieuwste versie is. Er gaat niets over jou of je Mac mee.": "Only asks GitHub what the newest version is. Nothing about you or your Mac is sent.",
     ]
 }
 

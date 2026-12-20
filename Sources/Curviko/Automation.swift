@@ -161,6 +161,7 @@ struct AutomationView: View {
                 }
             } header: { Text(L("Vanzelf wisselen")) } footer: {
                 if a.mode != .off { Text(L("Kies je zelf een ander thema, dan blijft dat tot de volgende wissel. Een mix die je niet had bewaard, komt als ‘Jouw mix’ bij je thema's.")) }
+                else { Text(L("Laat Curviko zelf van thema wisselen: mee met licht en donker, op vaste tijden of als verrassing.")) }
             }
             Section {
                 ForEach(a.apps) { r in
@@ -180,6 +181,19 @@ struct AutomationView: View {
                 }
                 Button(L("App toevoegen…"), action: addApp)
             } header: { Text(L("Thema per app")) } footer: { Text(L("Dit thema zie je alleen zolang de app vooraan staat. Daarna komt je gewone thema terug.")) }
+            Section {
+                ForEach(store.prefs.pausedApps, id: \.self) { id in
+                    let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+                    HStack {
+                        if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 22, height: 22) }
+                        Text(url?.deletingPathExtension().lastPathComponent ?? id)
+                        Spacer()
+                        Button { store.prefs.pausedApps.removeAll { $0 == id } } label: { Image(systemName: "minus.circle") }
+                            .buttonStyle(.borderless).help(L("Verwijderen")).accessibilityLabel(L("Verwijderen"))
+                    }
+                }
+                Button(L("App toevoegen…"), action: addPausedApp)
+            } header: { Text(L("Pauzeren in apps")) } footer: { Text(L("In deze apps zie je de gewone macOS-cursor, zonder effecten.")) }
             if !store.cursorsEnabled || !store.effects.enabled, a.mode != .off || !a.apps.isEmpty {
                 Section {
                     if !store.cursorsEnabled { off(L("Eigen cursors staan uit, dus van een thema zie je alleen de effecten.")) { store.cursorsEnabled = true } }
@@ -227,6 +241,15 @@ struct AutomationView: View {
         let used = Set(store.automation.times.map(\.minute))
         let free = ([8, 18, 22, 12] + Array(0..<24)).map { $0 * 60 }.first { !used.contains($0) } ?? 0
         store.automation.times.append(.init(minute: free))
+    }
+
+    private func addPausedApp() {
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        for id in panel.urls.compactMap({ Bundle(url: $0)?.bundleIdentifier }) where !store.prefs.pausedApps.contains(id) { store.prefs.pausedApps.append(id) }
     }
 
     private func addApp() {

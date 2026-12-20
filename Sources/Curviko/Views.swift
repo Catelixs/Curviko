@@ -876,7 +876,7 @@ struct SettingsView: View {
                 }
             }
             Section(L("Cursor")) {
-                Toggle(L("Eigen cursors"), isOn: Binding(get: { store.cursorsEnabled }, set: { store.cursorsEnabled = $0 }))
+                Toggle(L("Gebruik eigen cursors"), isOn: Binding(get: { store.cursorsEnabled }, set: { store.cursorsEnabled = $0 }))
                 let off = !store.cursorsEnabled || store.design(for: .arrow) == nil
                 Toggle(isOn: Binding(get: { store.everywhere }, set: { store.everywhere = $0 })) {
                     Text(L("Overal mijn cursor"))
@@ -885,7 +885,7 @@ struct SettingsView: View {
                 .disabled(off)
             }
             Section(L("Effecten")) {
-                Toggle(L("Effecten"), isOn: Binding(get: { store.effects.enabled }, set: { store.effects.enabled = $0 }))
+                Toggle(L("Toon effecten"), isOn: Binding(get: { store.effects.enabled }, set: { store.effects.enabled = $0 }))
                 Toggle(isOn: Binding(get: { store.effects.pauseInFullScreen }, set: { store.effects.pauseInFullScreen = $0 })) {
                     Text(L("Pauzeer effecten in schermvullende apps"))
                     if store.mode == .presentation { Text(L("De presentatiestand staat aan en werkt daar juist wel.")) }
@@ -907,19 +907,6 @@ struct SettingsView: View {
                 if NSScreen.screens.count > 1 || store.prefs.mainScreenOnly { Toggle(L("Alleen op het hoofdscherm"), isOn: pref(\.mainScreenOnly)) }
             }
             Section {
-                ForEach(store.prefs.pausedApps, id: \.self) { id in
-                    let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
-                    HStack {
-                        if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 22, height: 22) }
-                        Text(url?.deletingPathExtension().lastPathComponent ?? id)
-                        Spacer()
-                        Button { store.prefs.pausedApps.removeAll { $0 == id } } label: { Image(systemName: "minus.circle") }
-                            .buttonStyle(.borderless).help(L("Verwijderen")).accessibilityLabel(L("Verwijderen"))
-                    }
-                }
-                Button(L("App toevoegen…"), action: addApp)
-            } header: { Text(L("Pauzeren in apps")) } footer: { Text(L("In deze apps zie je de gewone macOS-cursor, zonder effecten.")) }
-            Section {
                 HStack {
                     Button(L("Exporteer…"), action: export)
                     Button(L("Importeer…"), action: chooseImport)
@@ -927,12 +914,32 @@ struct SettingsView: View {
                     Button(L("Alles terug naar het begin…"), role: .destructive) { resetting = true }
                 }
             } header: { Text(L("Reservekopie")) } footer: { Text(L("Alle eigen cursors, thema's en instellingen in één bestand.")) }
-            Section {
+            Section(L("Over Curviko")) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Curviko " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
-                        Text(L("Na stoppen komt de normale macOS-cursor terug.")).font(.caption).foregroundStyle(.secondary)
+                        Text("Curviko " + Updater.version)
+                        if let new = store.newVersion, !store.isUpdating {
+                            Text(String(format: L("Versie %@ staat klaar. Je cursors en instellingen blijven bewaard."), new.version))
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else if let note = store.updateNote {
+                            Text(note).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
+                    Spacer()
+                    if store.isUpdating {
+                        ProgressView().controlSize(.small)
+                    } else if let new = store.newVersion {
+                        Button(String(format: L("Bijwerken naar %@"), new.version)) { store.installUpdate() }.buttonStyle(.borderedProminent)
+                    } else {
+                        Button(L("Zoek naar updates")) { store.checkNow() }
+                    }
+                }
+                Toggle(isOn: pref(\.checkForUpdates)) {
+                    Text(L("Elke dag naar updates zoeken"))
+                    Text(L("Vraagt GitHub alleen wat de nieuwste versie is. Er gaat niets over jou of je Mac mee."))
+                }
+                HStack {
+                    Text(L("Na stoppen komt de normale macOS-cursor terug.")).font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button(L("Stop Curviko")) { NSApp.terminate(nil) }
                 }
@@ -963,15 +970,6 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain).help(c == nil ? L("Zelfde als macOS") : "")
         .accessibilityLabel(c == nil ? L("Zelfde als macOS") : L("Kleur") + " \(i)").accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func addApp() {
-        let panel = NSOpenPanel()
-        panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.allowedContentTypes = [.application]
-        panel.allowsMultipleSelection = true
-        guard panel.runModal() == .OK else { return }
-        for id in panel.urls.compactMap({ Bundle(url: $0)?.bundleIdentifier }) where !store.prefs.pausedApps.contains(id) { store.prefs.pausedApps.append(id) }
     }
 
     private func export() {

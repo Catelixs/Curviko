@@ -20,10 +20,22 @@ macOS 14 of nieuwer · Apple Silicon en Intel · gratis
 
 1. Download en open **Curviko.dmg**.
 2. Sleep **Curviko** naar **Apps** (Applications).
-3. Open Curviko. De eerste keer toont macOS een waarschuwing; klik op **Gereed**.
-4. Ga naar **Systeeminstellingen → Privacy en beveiliging**, scrol naar beneden en klik op **Toch openen** bij Curviko.
+3. Open Curviko. macOS zegt dat het *niet kon verifiëren* dat Curviko vrij is van malware. Klik op **Gereed** (niet op *Verplaats naar prullenmand*).
+4. Ga naar **Systeeminstellingen → Privacy en beveiliging**, scrol naar beneden en klik op **Toch openen** bij Curviko. Bevestig met je wachtwoord of Touch ID.
 
-Stap 4 doe je één keer per download. De waarschuwing komt doordat Apple Curviko niet heeft gecontroleerd; daarvoor is een betaald ontwikkelaarsaccount nodig. Alle code staat hier, dus je kunt de app ook zelf nakijken of bouwen.
+Dit doe je maar één keer. Updates vanuit de app geven de waarschuwing niet opnieuw.
+
+**Waarom die waarschuwing?** Apple vertrouwt alleen apps van ontwikkelaars die betalen voor een ontwikkelaarsaccount en elke versie naar Apple sturen om te laten controleren. Curviko is een gratis hobbyproject zonder dat account. De waarschuwing betekent niet dat er iets mis is: alle code staat hier, dus iedereen kan hem nakijken of de app zelf bouwen.
+
+**Liever Terminal?** Na stap 2 doet dit hetzelfde als stap 3 en 4:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Curviko.app
+```
+
+## Updates
+
+Curviko kijkt één keer per dag of er een nieuwe versie is. Is die er, dan zie je **Bijwerken naar …** in de menubalk en bij Instellingen: één klik, en Curviko start opnieuw met je cursors en instellingen bewaard. Het dagelijkse zoeken zet je uit bij **Instellingen → Over Curviko**.
 
 ## Wat kan het?
 
@@ -46,7 +58,7 @@ Curviko verandert de echte macOS-cursor met verborgen systeemfuncties, want een 
 
 ## Privacy
 
-Geen account, geen reclame, geen tracking, en Curviko gaat nooit online. Je plaatjes en instellingen blijven in `~/Library/Application Support/Curviko`.
+Geen account, geen reclame, geen tracking. Het enige wat Curviko online doet, is GitHub één keer per dag vragen wat de nieuwste versie is; er gaat niets over jou of je Mac mee, en je kunt het uitzetten. Je plaatjes en instellingen blijven op je Mac, in `~/Library/Application Support/Curviko`.
 
 ## Verwijderen
 

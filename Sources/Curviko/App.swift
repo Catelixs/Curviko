@@ -134,6 +134,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
         NSApp.servicesProvider = self
         applyPreferences()
+        store.checkDaily()
+        // Curviko often stays open for weeks.
+        let updates = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.store.checkDaily() }
+        }
+        updates.tolerance = 600
+        // Test hook: only works together with a test address for the updater.
+        if ProcessInfo.processInfo.environment["CURVIKO_UPDATE_TEST"] != nil, CommandLine.arguments.contains("--update-now") {
+            Updater.check { [weak self] in
+                guard case let .newer(release) = $0 else { return }
+                self?.store.newVersion = release
+                self?.store.installUpdate()
+            }
+        }
+        let seen = UserDefaults.standard.string(forKey: "versie")
+        if let seen, Updater.isNewer(Updater.version, than: seen) {
+            Notice.show(String(format: L("Curviko is bijgewerkt naar %@"), Updater.version), "checkmark.circle")
+        }
+        UserDefaults.standard.set(Updater.version, forKey: "versie")
         if store.prefs.windowAtLaunch || !UserDefaults.standard.bool(forKey: "gestart") {
             UserDefaults.standard.set(true, forKey: "gestart")
             showWindow()
@@ -319,6 +338,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             menu.addItem(i)
         }
         add(L("Curviko openen…"), #selector(showWindow))
+        if let new = store.newVersion {
+            add(String(format: L("Bijwerken naar %@"), new.version), #selector(installUpdate))
+            menu.items.last?.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)
+        }
         menu.addItem(.separator())
         let themes = NSMenuItem(title: L("Thema"), action: nil, keyEquivalent: ""), list = NSMenu()
         for t in store.themes {
@@ -358,6 +381,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func toggleCursors() { store.cursorsEnabled.toggle() }
     @objc private func toggleEffects() { store.effects.enabled.toggle() }
     @objc private func quit() { NSApp.terminate(nil) }
+    @objc private func installUpdate() { store.installUpdate() }
 
     @objc func showWindow() {
         if window == nil {

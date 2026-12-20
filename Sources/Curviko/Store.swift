@@ -181,6 +181,11 @@ enum ImageFiles {
 final class Store: ObservableObject {
     @Published private(set) var state: AppState
     @Published var message: String?
+    /// A newer version on GitHub, once a check found one.
+    @Published var newVersion: Updater.Release?
+    /// What the last update check or installation did, shown under the version in Settings.
+    @Published var updateNote: String?
+    @Published var isUpdating = false
     private var saveTimer: Timer?
     private var applyTimer: Timer?
     private static var file: URL { AppFolders.folder("").appendingPathComponent("instellingen.json") }

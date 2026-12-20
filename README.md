@@ -20,10 +20,22 @@ macOS 14 or newer · Apple Silicon and Intel · free
 
 1. Download and open **Curviko.dmg**.
 2. Drag **Curviko** to **Applications**.
-3. Open Curviko. macOS shows a warning the first time; click **Done**.
-4. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Curviko.
+3. Open Curviko. macOS says it *could not verify* that Curviko is free of malware. Click **Done** (not *Move to Trash*).
+4. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Curviko. Confirm with your password or Touch ID.
 
-You do step 4 once per download. The warning appears because Apple has not checked Curviko; that needs a paid developer account. All source code is here, so you can also check or build the app yourself.
+You only do this once. Updates from inside the app don't show the warning again.
+
+**Why the warning?** Apple only trusts apps from developers who pay for a developer account and send every version to Apple to be checked. Curviko is a free hobby project without that account. The warning does not mean something is wrong: all the source code is here, so anyone can check it or build the app themselves.
+
+**Prefer Terminal?** After step 2 this does the same as step 3 and 4:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Curviko.app
+```
+
+## Updates
+
+Curviko looks once a day whether there is a new version. When there is, **Update to …** appears in the menu bar and under Settings: one click, and Curviko restarts with your cursors and settings kept. You can turn the daily check off under **Settings → About Curviko**.
 
 ## What can it do?
 
@@ -46,7 +58,7 @@ Curviko changes the real macOS cursor with private system functions, because the
 
 ## Privacy
 
-No account, no ads, no tracking, and Curviko never goes online. Your pictures and settings stay in `~/Library/Application Support/Curviko`.
+No account, no ads, no tracking. The only thing Curviko does online is ask GitHub once a day what the newest version is; nothing about you or your Mac is sent, and you can turn it off. Your pictures and settings stay on your Mac, in `~/Library/Application Support/Curviko`.
 
 ## Remove
 

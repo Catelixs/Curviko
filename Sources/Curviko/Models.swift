@@ -309,6 +309,8 @@ struct Preferences: Codable, Equatable {
     var accent: RGBA?
     var menuIcon = true
     var windowAtLaunch = false
+    /// Asks GitHub once a day whether there is a newer version. Nothing else is sent.
+    var checkForUpdates = true
     var saveEnergy = false
     var battery = BatteryMode.same
     /// Effects only on the screen with the menu bar.

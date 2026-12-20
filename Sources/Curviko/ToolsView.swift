@@ -9,7 +9,7 @@ struct ToolsView: View {
         Form {
             Section(L("Nu gebruiken")) {
                 row(.find, L("Een cirkel sluit zich om je cursor, zodat je hem meteen ziet.")) {
-                    ColorPicker(L("Kleur"), selection: color(\.findColor), supportsOpacity: false).labelsHidden()
+                    ColorPicker(L("Kleur"), selection: color(\.findColor), supportsOpacity: false).fixedSize()
                     Button(L("Probeer")) { store.onFind() }
                 }
                 toggle(.spotlight, L("Maakt het scherm donker, behalve rond je cursor."), isOn: Binding(get: { store.spotlight }, set: { store.spotlight = $0 }))
@@ -49,7 +49,7 @@ struct ToolsView: View {
             SpeechSection(store: store)
             Section {
                 ForEach(ShortcutAction.allCases) { a in
-                    LabeledContent { ShortcutField(store: store, action: a) } label: { Label(a.title, systemImage: a.symbol) }
+                    LabeledContent { ShortcutField(store: store, action: a) } label: { HStack(spacing: 8) { Image(systemName: a.symbol).frame(width: 22); Text(a.title) } }
                 }
                 if !store.prefs.keys.isEmpty { Button(L("Standaard sneltoetsen")) { store.prefs.keys = [:] } }
             } header: { Text(L("Sneltoetsen")) } footer: { Text(L("Ze werken in elke app. Klik op een sneltoets om hem te veranderen.")) }
