@@ -1,11 +1,12 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The step with the buddy.
+/// The page with the buddies.
 struct BuddyView: View {
     @ObservedObject var store: Store
     @ViewState private var importing = false
     @ViewState private var sheet: Sheet?
+    @ViewState private var shelf = Shelf.all
 
     private struct Sheet: Identifiable {
         let id = UUID()
@@ -14,45 +15,21 @@ struct BuddyView: View {
     }
 
     var body: some View {
-        let b = store.buddy
-        ScrollView {
-            VStack(spacing: 16) {
-                Panel(title: L("Cursor Buddy")) {
-                    SettingRow(title: L("Een vriendje dat je cursor volgt")) { Toggle(L("Cursor Buddy"), isOn: bind(\.isOn)).toggleStyle(.switch) }
-                    if b.isOn, let blocker = store.buddyBlocker { BlockerRow(blocker: blocker, isCard: false).font(.callout) }
-                    grid(L("Getekend"), BuddyKind.drawn)
-                    grid(L("Pixeldieren"), BuddyKind.animals)
-                    grid(L("Insecten"), BuddyKind.bugs)
-                    grid(L("Monstertjes"), BuddyKind.monsters)
-                    title(L("Van jou"))
-                    LazyVGrid(columns: Self.columns, spacing: 10) {
-                        ForEach(b.pals) { p in pal(p) }
-                        action(L("Maak zelf"), "plus") { sheet = Sheet(buddy: nil) }
-                        action(L("Importeer"), "square.and.arrow.down") { importing = true }
+        VStack(spacing: 16) {
+            BuddyStage(store: store)
+            if store.buddy.isOn, let blocker = store.buddyBlocker { BlockerRow(blocker: blocker) }
+            HStack(alignment: .top, spacing: 20) {
+                ScrollView { panel }.frame(width: 252)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 6) {
+                        ForEach(Shelf.allCases) { chip($0) }
+                        Spacer(minLength: 0)
                     }
-                    Text(L("Importeer een foto, een GIF, een spritesheet of een buddy van iemand anders. Je kunt het bestand ook hierheen slepen."))
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    Divider()
-                    looks
+                    ScrollView { shelves.padding(.bottom, 20) }
                 }
-                Panel(title: L("Gedrag")) {
-                    slider(L("Grootte"), \.size, 28...160)
-                    slider(L("Afstand tot je cursor"), \.distance, 0...200)
-                    slider(L("Snelheid"), \.speed, 0.3...3)
-                    SettingRow(title: L("Springt als je klikt")) { Toggle(L("Springt als je klikt"), isOn: bind(\.jumps)).toggleStyle(.switch).controlSize(.small) }
-                    SettingRow(title: L("Valt in slaap")) {
-                        if b.sleeps {
-                            Text(L("Na") + " \(Int(b.sleepAfter)) " + L("seconden")).foregroundStyle(.secondary).monospacedDigit()
-                            Slider(value: Binding(get: { b.sleepAfter }, set: { store.buddy.sleepAfter = $0.rounded() }), in: 3...60) { Text(L("Valt in slaap")) }.frame(width: 140)
-                        }
-                        Toggle(L("Valt in slaap"), isOn: bind(\.sleeps)).toggleStyle(.switch).controlSize(.small)
-                    }
-                }
-                .disabled(!b.isOn || !b.isComplete)
-                Text(L("Je buddy blijft bij je, welk thema je ook kiest.")).font(.callout).foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 20).padding(.bottom, 20)
         }
+        .padding(.horizontal, 20).padding(.top, 20)
         .dropDestination(for: URL.self) { urls, _ in urls.first.map(open) ?? false }
         .fileImporter(isPresented: $importing, allowedContentTypes: UTType.pictures + [BuddyFile.type]) { result in
             if case .success(let url) = result { open(url) }
@@ -74,35 +51,85 @@ struct BuddyView: View {
 
     // MARK: Choosing
 
-    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 5)
-    private func title(_ t: String) -> some View { Text(t).font(.callout.weight(.medium)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader) }
+    private enum Shelf: CaseIterable, Identifiable {
+        case all, drawn, animals, bugs, monsters, own
+        var id: Self { self }
+        var title: String {
+            switch self {
+            case .all: return L("Alles")
+            case .drawn: return L("Getekend")
+            case .animals: return L("Dieren")
+            case .bugs: return L("Insecten")
+            case .monsters: return L("Monstertjes")
+            case .own: return L("Van jou")
+            }
+        }
+        var kinds: [BuddyKind] {
+            switch self {
+            case .drawn: return BuddyKind.drawn
+            case .animals: return BuddyKind.animals
+            case .bugs: return BuddyKind.bugs
+            case .monsters: return BuddyKind.monsters
+            case .all, .own: return []
+            }
+        }
+    }
+
+    private static let columns = [GridItem(.adaptive(minimum: 88), spacing: 10)]
+
+    private func chip(_ s: Shelf) -> some View { Chip(title: s.title, on: shelf == s) { shelf = s } }
 
     @ViewBuilder
-    private func grid(_ name: String, _ kinds: [BuddyKind]) -> some View {
-        title(name)
-        LazyVGrid(columns: Self.columns, spacing: 10) {
-            ForEach(kinds) { k in
-                let on = store.buddy.kind == k
-                tile(k.title, face(k), on: on) {
-                    // Choosing one means you want to see it.
-                    var b = store.buddy
-                    if b.kind != k { b.main = nil; b.second = nil; b.hue = 0 }
-                    b.kind = k
-                    b.isOn = true
-                    store.buddy = b
+    private var shelves: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(Shelf.allCases.filter { !$0.kinds.isEmpty && (shelf == .all || shelf == $0) }) { s in
+                VStack(alignment: .leading, spacing: 8) {
+                    if shelf == .all { title(s.title) }
+                    LazyVGrid(columns: Self.columns, spacing: 10) {
+                        ForEach(s.kinds) { k in tile(k.title, face(k), of: store.buddy.crew.filter { $0.kind == k }) { call(k) } }
+                    }
+                }
+            }
+            if shelf == .all || shelf == .own {
+                VStack(alignment: .leading, spacing: 8) {
+                    if shelf == .all { title(L("Van jou")) }
+                    LazyVGrid(columns: Self.columns, spacing: 10) {
+                        ForEach(store.buddy.pals) { p in pal(p) }
+                        action(L("Maak zelf"), "plus") { sheet = Sheet(buddy: nil) }
+                        action(L("Importeer"), "square.and.arrow.down") { importing = true }
+                    }
+                    Text(L("Importeer een foto, een GIF, een spritesheet of een buddy van iemand anders. Je kunt het bestand ook hierheen slepen."))
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
     }
 
+    private func title(_ t: String) -> some View { Text(t).font(.headline).accessibilityAddTraits(.isHeader) }
+
+    /// Choosing one that is on the screen opens its settings; any other one joins.
+    private func call(_ k: BuddyKind, _ pal: UUID? = nil) {
+        var b = store.buddy
+        if !b.isOn {
+            // Turned off: start again with this one, so an old one does not come along unasked.
+            if !b.crew.contains(where: { $0.kind == k && $0.pal == pal }) {
+                b.chosen = b.crew[0].id
+                (b.kind, b.pal, b.main, b.second, b.hue) = (k, pal, nil, nil, 0)
+            }
+            b.isOn = true
+        }
+        if let c = b.crew.first(where: { $0.kind == k && (k != .own || $0.pal == pal) }) { b.chosen = c.id } else if b.isFull {
+            store.message = String(format: L("Er passen %d buddy's tegelijk op je scherm. Stuur er eerst één naar huis."), BuddySettings.most)
+            return
+        } else { b.add(k, pal: pal) }
+        store.buddy = b
+    }
+
     private func pal(_ p: OwnBuddy) -> some View {
         var s = BuddySettings()
-        (s.kind, s.pals, s.pal, s.size) = (.own, [p], p.id, 56)
-        return tile(p.name, BuddyStudio.face(s), on: store.buddy.kind == .own && store.buddy.pal == p.id) {
-            var b = store.buddy
-            (b.kind, b.pal, b.isOn) = (.own, p.id, true)
-            store.buddy = b
-        }
+        s.pals = [p]
+        (s.kind, s.pal, s.size) = (.own, p.id, 56)
+        return tile(p.name, BuddyStudio.face(s), of: store.buddy.crew.filter { $0.kind == .own && $0.pal == p.id }) { call(.own, p.id) }
         .contextMenu { menu(p) }
     }
 
@@ -117,22 +144,24 @@ struct BuddyView: View {
 
     private func face(_ k: BuddyKind) -> CursorFace? {
         var s = BuddySettings()
-        if store.buddy.kind == k { (s.main, s.second, s.hue) = (store.buddy.main, store.buddy.second, store.buddy.hue) }
+        if let c = store.buddy.crew.first(where: { $0.kind == k }) { (s.main, s.second, s.hue) = (c.main, c.second, c.hue) }
         s.kind = k
         s.size = 56
         return BuddyStudio.face(s)
     }
 
-    private func tile(_ name: String, _ face: CursorFace?, on: Bool, _ choose: @escaping () -> Void) -> some View {
-        Button(action: choose) {
+    private func tile(_ name: String, _ face: CursorFace?, of members: [Companion], _ choose: @escaping () -> Void) -> some View {
+        let here = store.buddy.isOn && !members.isEmpty
+        return Button(action: choose) {
             VStack(spacing: 6) {
                 FaceView(face: face, side: 56)
-                Text(name).font(.callout).lineLimit(1)
+                Text(name).font(.callout).fontWeight(here ? .semibold : .regular).foregroundStyle(here ? Color.accent : .primary).lineLimit(1)
             }
             .padding(.horizontal, 4).frame(maxWidth: .infinity).padding(.vertical, 10)
-            .modifier(Card(selected: on, hovering: false))
+            .background(here ? Color.accent.opacity(0.12) : .clear)
+            .modifier(Card(selected: here && members.contains { $0.id == store.buddy.one.id }, hovering: false))
         }
-        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(.plain).accessibilityAddTraits(here ? .isSelected : [])
     }
 
     private func action(_ name: String, _ symbol: String, _ run: @escaping () -> Void) -> some View {
@@ -147,35 +176,127 @@ struct BuddyView: View {
         .buttonStyle(.plain)
     }
 
-    /// What can be changed about the chosen buddy.
+    // MARK: The chosen one
+
+    private var panel: some View {
+        let b = store.buddy
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                FaceView(face: BuddyStudio.face(b.only(b.one)), side: 34)
+                Text(b.friend?.name ?? b.kind.title).font(.title3.weight(.semibold)).lineLimit(1)
+                Spacer(minLength: 0)
+                if b.crew.count > 1 {
+                    Button(L("Naar huis")) { store.buddy.remove(b.one.id) }.buttonStyle(.link).fixedSize().help(L("Haalt deze buddy van je scherm."))
+                }
+            }
+            Picker(L("Gedrag"), selection: bind(\.behavior)) { ForEach(Companion.Behavior.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented).labelsHidden()
+            slider(L("Grootte"), \.size, 28...160)
+            slider(L("Snelheid"), \.speed, 0.3...3)
+            if b.behavior == .follow { slider(L("Afstand tot je cursor"), \.distance, 0...200) } else {
+                toggle(b.kind.flies ? L("Landt op vensters") : L("Loopt op vensters"), \.climbs)
+                toggle(L("Oppakken met de muis"), \.grabs)
+            }
+            toggle(L("Springt als je klikt"), \.jumps)
+            toggle(L("Valt in slaap"), \.sleeps)
+            if b.sleeps, b.behavior == .follow {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("Na") + " \(Int(b.sleepAfter)) " + L("seconden")).font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                    Slider(value: Binding(get: { store.buddy.sleepAfter }, set: { store.buddy.sleepAfter = $0.rounded() }), in: 3...60) { Text(L("Valt in slaap")) }.labelsHidden()
+                }
+            }
+            Divider()
+            looks
+        }
+        .padding(16)
+        .modifier(Card(selected: false, hovering: false))
+        .disabled(!b.isOn || !b.isComplete).opacity(b.isOn ? 1 : 0.5)
+        .padding(.bottom, 20)
+    }
+
+    /// What can be changed about the look of the chosen buddy.
     @ViewBuilder
     private var looks: some View {
         let b = store.buddy
         if let p = b.friend {
-            SettingRow(title: p.name) {
+            HStack {
                 Button(L("Aanpassen…")) { sheet = Sheet(buddy: p) }
+                Spacer()
                 Menu(L("Meer")) { menu(p) }.fixedSize()
             }
         } else if b.kind.isSprite {
-            SettingRow(title: L("Kleur")) {
-                if b.hue != 0 { Button(L("Origineel")) { store.buddy.hue = 0 }.buttonStyle(.link) }
-                Slider(value: bind(\.hue), in: -180...180) { Text(L("Kleur")) }.frame(width: 160)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(L("Kleur"))
+                    Spacer()
+                    if b.hue != 0 { Button(L("Origineel")) { store.buddy.hue = 0 }.buttonStyle(.link) }
+                }
+                Slider(value: bind(\.hue), in: -180...180) { Text(L("Kleur")) }.labelsHidden()
                 Button(L("Zelf hertekenen…")) { if let c = store.ownCopy(of: b.kind) { sheet = Sheet(buddy: c) } }
             }
         } else if b.kind != .own {
-            SettingRow(title: L("Kleuren")) {
+            HStack {
+                Text(L("Kleuren"))
+                Spacer()
                 if b.main != nil || b.second != nil { Button(L("Origineel")) { store.buddy.main = nil; store.buddy.second = nil }.buttonStyle(.link) }
-                ColorPicker(L("Kleur 1"), selection: Binding(get: { b.colors.0.color }, set: { store.buddy.main = RGBA($0) }), supportsOpacity: false)
-                ColorPicker(L("Kleur 2"), selection: Binding(get: { b.colors.1.color }, set: { store.buddy.second = RGBA($0) }), supportsOpacity: false)
+                ColorPicker(L("Kleur 1"), selection: Binding(get: { store.buddy.colors.0.color }, set: { store.buddy.main = RGBA($0) }), supportsOpacity: false).labelsHidden()
+                ColorPicker(L("Kleur 2"), selection: Binding(get: { store.buddy.colors.1.color }, set: { store.buddy.second = RGBA($0) }), supportsOpacity: false).labelsHidden()
             }
         }
     }
 
-    private func slider(_ title: String, _ key: WritableKeyPath<BuddySettings, Double>, _ range: ClosedRange<Double>) -> some View {
-        SettingRow(title: title) { Slider(value: bind(key), in: range) { Text(title) }.frame(width: 240) }
+    private func slider(_ title: String, _ key: WritableKeyPath<Companion, Double>, _ range: ClosedRange<Double>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+            Slider(value: bind(key), in: range) { Text(title) }.labelsHidden()
+        }
     }
-    private func bind<T>(_ key: WritableKeyPath<BuddySettings, T>) -> Binding<T> {
-        Binding(get: { store.buddy[keyPath: key] }, set: { store.buddy[keyPath: key] = $0 })
+    private func toggle(_ title: String, _ key: WritableKeyPath<Companion, Bool>) -> some View {
+        SettingRow(title: title) { Toggle(title, isOn: bind(key)).toggleStyle(.switch).controlSize(.small) }
+    }
+    private func bind<T>(_ key: WritableKeyPath<Companion, T>) -> Binding<T> {
+        Binding(get: { store.buddy.one[keyPath: key] }, set: { store.buddy.one[keyPath: key] = $0 })
+    }
+}
+
+/// Shows who is on the screen now and what they do. A click opens the settings of that one.
+private struct BuddyStage: View {
+    @ObservedObject var store: Store
+
+    var body: some View {
+        let b = store.buddy, n = b.crew.count
+        ZStack(alignment: .topLeading) {
+            StageColors(effects: store.effects)
+            Rectangle().fill(.background.opacity(0.45)).frame(height: 34).frame(maxHeight: .infinity, alignment: .bottom)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(b.isOn ? L("Nu op je scherm") : L("Buddy's staan uit")).font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                Text(!b.isOn ? L("Kies een vriendje") : n == 1 ? L("1 buddy") : "\(n) " + L("buddy's")).font(.title.bold())
+            }
+            .padding(.horizontal, 20).padding(.top, 16)
+            Toggle(L("Toon buddy's"), isOn: Binding(get: { store.buddy.isOn }, set: { store.buddy.isOn = $0 })).toggleStyle(.switch)
+                .padding(.horizontal, 20).padding(.top, 16).frame(maxWidth: .infinity, alignment: .trailing)
+            HStack(alignment: .bottom, spacing: 0) { ForEach(b.crew) { member($0) } }
+                .padding(.horizontal, 20).padding(.bottom, 8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .opacity(b.isOn ? 1 : 0.35).disabled(!b.isOn)
+        }
+        .frame(height: 188).clipShape(RoundedRectangle(cornerRadius: 16))
+        .contentShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func member(_ c: Companion) -> some View {
+        let on = store.buddy.one.id == c.id, name = store.buddy.only(c).friend?.name ?? c.kind.title
+        var s = store.buddy.only(c)
+        s.size = 72
+        return Button { store.buddy.chosen = c.id } label: {
+            VStack(spacing: 4) {
+                FaceView(face: BuddyStudio.face(s), side: 72)
+                Text(name + " · " + (c.behavior == .follow ? L("volgt") : L("op pad"))).font(.caption.weight(on ? .semibold : .regular)).lineLimit(1)
+                    .foregroundStyle(on ? Color.white : .primary).padding(.horizontal, 8).padding(.vertical, 2)
+                    .background(Capsule().fill(on ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.background.opacity(0.8))))
+            }
+            .frame(maxWidth: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

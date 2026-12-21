@@ -62,8 +62,22 @@
 - Waarschuwing als Curviko vanaf de dmg draait. Bijwerken wacht tot de editor dicht is.
 - Knop "Herstel cursor" bij Instellingen → Cursor.
 
+## Al klaar (1.3.0)
+- Buddy's op ontdekking: tot zes tegelijk. Elke buddy volgt je cursor of loopt zelf rond, klimt op vensters, valt eraf en doet dutjes. Je kunt hem met de muis oppakken.
+- Buddy's hebben een eigen pagina.
+- Opgefriste UI: tabbladen met icoon, ‘Nu in gebruik’ en filters bij Thema's, een plek om te proberen bij Aanpassen, en stappen die laten zien wat er gekozen is.
+- Alles fijn in te stellen: sliders met waarden bij effect, trail en klik, en een knop voor de standaardwaarden.
+- Eigen plaatjes of GIF's voor effect, trail en klik, met uitleg, controle en een voorbeeldbestand.
+- Je cursor uitproberen op je eigen bureaublad.
+- Rechten nagekeken: eigen code, alleen eigen of CC0-tekeningen, geen bekende figuren (zie docs/ONTWIKKELING.md).
+
 ## Hierna
 - Meer aanpassingen en kleine details
+
+## Helemaal op het laatst: Windows
+- Een Windows-versie van Curviko met hetzelfde idee, dezelfde naam en dezelfde thema's. Pas als de Mac-versie een volledige (niet-bèta) versie is.
+- Wordt een aparte app (andere taal en onderdelen dan Swift). Op Windows mag een app officieel de cursor vervangen, dus dat deel is makkelijker.
+- Bouwen kan vanaf de Mac via GitHub; testen kan alleen op Windows (eigen pc, een vriend, of Windows in Parallels of UTM op de Mac).
 
 ## Eerst uitzoeken
 - Vergrootglas en kleur naar achtergrond: hiervoor moet de app je scherm mogen opnemen. Dat vraagt toestemming en kost meer energie.

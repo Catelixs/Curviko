@@ -44,9 +44,9 @@ Curviko looks once a day whether there is a new version. When there is, **Update
 - **35 themes**: a cursor, hand, text cursor and effects that belong together. Most of them move: flowing colours, flames, waves, northern lights, snow, falling code, a rainbow.
 - **Your own cursor** from an emoji, a photo or GIF, a shape, or pixel art you draw yourself. Show another picture while you click, or when the mouse rests. Windows cursors (`.cur` and `.ani`) work too.
 - **Pixel art studio** with frames for animation; export as PNG or GIF.
-- **Motion blur and trails**: ribbon, comet, dots, sparks, stars, bubbles, emoji, shadow.
+- **Motion blur and trails**: ribbon, comet, dots, sparks, stars, bubbles, emoji, shadow, or your own picture or GIF. Every detail has a slider.
 - **Click effects**: rings, waves, bursts, confetti, emoji, and a click sound.
-- **Cursor Buddy**: a cat, dog, ghost, robot or spaceship, 26 pixel animals, bugs and little monsters, or a buddy you make yourself. Import a photo, GIF or sprite sheet, and share your buddy as a file.
+- **Buddies**: up to six little friends at once. Each one follows your cursor or explores by itself: it walks along the bottom of your screen, sits on your windows, takes naps, and you can pick it up and throw it. Choose a cat, dog, ghost, robot or spaceship, 26 pixel animals, bugs and little monsters, or make your own from a photo, GIF or sprite sheet.
 - **Handy tools**: find my cursor, spotlight, highlight, presentation and game mode, hide the cursor when it rests, read selected text aloud.
 - **Automatic themes**: switch with light and dark mode, at set times, at random, or per app.
 - **Light on your Mac**: nothing is drawn while the mouse rests. Save energy on battery, or turn effects off there.
@@ -100,6 +100,8 @@ The pictures that come with Curviko are all CC0 (public domain), made by others:
 | Fox, rabbit, wolf, bear, deer, boar | [Animated wild animals](https://opengameart.org/content/animated-wild-animals) | CC0 |
 | Frog, owl, squirrel | [Seasons of Forest, free part](https://opengameart.org/node/185579) | CC0 |
 | Kitten, black cat | [LuizMelo, Pet Cats Pack](https://luizmelo.itch.io/pet-cat-pack) | CC0 |
-| Duckling | [pale-tale](https://pale-tale.itch.io/duck-animated-sprite) | CC0 |
+| Duckling | Alex Eckardt (original drawing), [pale-tale](https://pale-tale.itch.io/duck-animated-sprite) | CC0 |
 | Slime | [Pixel art animated slime](https://opengameart.org/content/pixel-art-animated-slime) | CC0 |
 | Bugs and little monsters | [hensji, 71 monsters animations](https://opengameart.org/content/71-monsters-animations) | CC0 |
+
+The way buddies move is our own code; nothing was taken from other desktop pet apps. Curviko comes without characters from games, films or anime, because those belong to their makers. If you import or share a picture yourself, make sure you are allowed to use it. Is something of yours in here by mistake? [Tell us](https://github.com/Catelixs/Curviko/issues) and we take it out.

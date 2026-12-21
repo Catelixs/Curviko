@@ -4,12 +4,16 @@ import QuartzCore
 
 /// Everything visible in one frame, in global screen coordinates.
 struct EffectScene {
-    struct Ghost { var position: CGPoint, alpha: Double }
+    /// `part` runs from 0 at the cursor to 1 at the end; nil is a copy of the cursor in a trail.
+    struct Ghost { var position: CGPoint, alpha: Double, scale = 1.0, part: Double? = nil }
     struct Capsule { var from: CGPoint, to: CGPoint, width: Double, color: RGBA }
     struct Dot { var center: CGPoint, diameter: Double, color: RGBA, alpha: Double }
     struct Ring { var center: CGPoint, diameter: Double, alpha: Double, color: RGBA, width: Double, isSquare = false }
     struct Piece { var center: CGPoint, size: CGSize, angle: Double, color: RGBA, alpha: Double, corner: Double }
-    struct Stamp { var center: CGPoint, size: Double, angle: Double, alpha: Double }
+    struct Stamp { var center: CGPoint, size: Double, angle: Double, alpha: Double
+        /// Seconds since it appeared, and the part of its life that is over.
+        var age = 0.0, part = 0.0
+    }
     var ghosts: [Ghost] = []
     var capsules: [Capsule] = []
     var dots: [Dot] = []
@@ -80,14 +84,14 @@ enum FullScreen {
 struct EffectModel {
     /// `s` is the distance walked so far, which gives every dot a fixed place on the path.
     struct Sample { var p: CGPoint, t: Double, s = 0.0 }
-    private struct Spark { var p: CGPoint, v: CGVector, born: Double, life: Double, size: Double, hue: Double }
+    private struct Spark { var p: CGPoint, v: CGVector, born: Double, life: Double, size: Double, hue: Double, heading: Double }
     private struct Click { var p: CGPoint, t: Double, isRight: Bool, number: Int }
 
     var settings = EffectSettings()
     /// Slow movement stays sharp. Previews are small and slow, so they switch this off.
     var needsSpeed = true
     var shutterScale = 1.0
-    private var shutter: Double { settings.blur.shutter * shutterScale }
+    private var shutter: Double { (settings.blur == .custom ? settings.blurTime : settings.blur.shutter) * shutterScale }
     private var random = SeededRandom()
     private(set) var samples: [Sample] = []
     private var sparks: [Spark] = []
@@ -103,7 +107,7 @@ struct EffectModel {
     private(set) var fade = 1.0
     private var lastMove: Double?
     private var clickCounter = 0
-    private var clickLife: Double { (settings.click == .emoji || settings.click == .echo ? 0.7 : settings.click == .confetti ? 0.9 : 0.45) * settings.clickLife }
+    private var clickLife: Double { (settings.click == .emoji || settings.click == .image || settings.click == .echo ? 0.7 : settings.click == .confetti ? 0.9 : 0.45) * settings.clickLife }
 
     var isIdle: Bool { samples.isEmpty && sparks.isEmpty && clicks.isEmpty }
 
@@ -159,7 +163,7 @@ struct EffectModel {
     private struct Shower { var gap: Double, most: Int, size: ClosedRange<Double>, life: ClosedRange<Double> }
     private var shower: Shower? {
         switch settings.trail {
-        case .emoji: return Shower(gap: max(settings.trailWidth * 1.6, 12), most: 60, size: 0.25...0.7, life: 0.8...1.8)
+        case .emoji, .image: return Shower(gap: max(settings.trailWidth * 1.6, 12), most: 60, size: 0.25...0.7, life: 0.8...1.8)
         case .sparkles: return Shower(gap: 9, most: 160, size: 0.25...0.7, life: 0.8...1.8)
         case .comet: return Shower(gap: 16, most: 80, size: 0.12...0.35, life: 0.7...1.6)
         case .stars: return Shower(gap: max(settings.trailWidth * 1.3, 12), most: 60, size: 0.5...1.2, life: 1...2)
@@ -170,7 +174,7 @@ struct EffectModel {
 
     private mutating func emit(_ k: Shower, from a: Sample, to b: CGPoint, distance: Double, time: Double) {
         // At most 12 pieces per frame, also when the mouse flies.
-        let gap = max(k.gap, distance / 12)
+        let gap = max(k.gap * max(settings.trailGap, 0.2), distance / 12)
         var at = max(gap - sparkDistance, 0)
         sparkDistance += distance
         while at <= distance {
@@ -180,9 +184,9 @@ struct EffectModel {
             guard sparks.count < k.most else { continue }
             // Born at the moment the mouse was really there, so pieces do not appear in groups.
             sparks.append(Spark(p: CGPoint(x: a.p.x + (b.x - a.p.x) * f, y: a.p.y + (b.y - a.p.y) * f),
-                                v: CGVector(dx: .random(in: -45...45, using: &random), dy: .random(in: -30...50, using: &random)),
+                                v: CGVector(dx: Double(Int.random(in: -45...45, using: &random)) * settings.trailSpread, dy: Double(Int.random(in: -30...50, using: &random)) * settings.trailSpread),
                                 born: time - (1 - f) * min(time - a.t, 0.05), life: settings.trailLife * .random(in: k.life, using: &random),
-                                size: settings.trailWidth * .random(in: k.size, using: &random), hue: .random(in: 0...1, using: &random)))
+                                size: settings.trailWidth * .random(in: k.size, using: &random), hue: .random(in: 0...1, using: &random), heading: atan2(b.y - a.p.y, b.x - a.p.x)))
         }
     }
 
@@ -269,14 +273,17 @@ struct EffectModel {
         var s = EffectScene()
         s.fade = fade
         guard settings.enabled else { return s }
-        let life = settings.trailLife, width = settings.trailWidth
+        let life = settings.trailLife, width = settings.trailWidth, taper = settings.trailTaper, fall = settings.trailFall
         switch settings.trail {
         case .none: break
-        case .emoji:
+        case .emoji, .image:
+            let isImage = settings.trail == .image
             for k in sparks {
                 let a = time - k.born, f = min(a / k.life, 1)
-                s.stamps.append(.init(center: CGPoint(x: k.p.x + k.v.dx * a, y: k.p.y + k.v.dy * a - 60 * a * a), size: (width * 1.4 + k.size) * (1 - f * 0.4) * grown(a),
-                                      angle: (k.hue - 0.5) * 1.6, alpha: settings.trailOpacity * (1 - f * f)))
+                let at = CGPoint(x: k.p.x + k.v.dx * a, y: k.p.y + k.v.dy * a + (fall - 60) * a * a)
+                let size: Double = (width * (isImage ? 2.4 : 1.4) + k.size) * max(1 - f * 0.4 * taper, 0) * grown(a)
+                let angle: Double = isImage && settings.trailAims ? k.heading : (k.hue - 0.5) * 1.6 * settings.trailTurn
+                s.stamps.append(.init(center: at, size: size, angle: angle, alpha: settings.trailOpacity * (1 - f * f), age: a, part: f))
             }
         case .sparkles: addSparks(to: &s, time: time)
         case .line: addLine(to: &s, time: time)
@@ -284,43 +291,48 @@ struct EffectModel {
             addSparks(to: &s, time: time)
             addLine(to: &s, time: time)
         case .dots:
-            for m in marks(age: life, time: time, spacing: max(width * 1.3, 4), limit: 100) {
+            for m in marks(age: life, time: time, spacing: max(width * 1.3, 4) * max(settings.trailGap, 0.2), limit: 100) {
                 let f = m.age / life
-                s.dots.append(.init(center: m.p, diameter: width * (1 - f * 0.7) * grown(m.age), color: color(f, time: time), alpha: settings.trailOpacity * (1 - f) * m.strength))
+                s.dots.append(.init(center: m.p, diameter: width * max(1 - f * 0.7 * taper, 0) * grown(m.age), color: color(f, time: time), alpha: settings.trailOpacity * (1 - f) * m.strength))
             }
         case .stars:
             for k in sparks {
                 // Four rays: two thin bars across each other. They twinkle, each at its own moment.
                 let a = time - k.born, f = min(a / k.life, 1), twinkle = 0.7 + 0.3 * sin(a * 11 + k.hue * 20)
-                let size = k.size * twinkle * (1 - f * 0.5) * grown(a), c = color(k.hue, time: time), alpha = settings.trailOpacity * (1 - f * f) * fade
-                let at = CGPoint(x: k.p.x + k.v.dx * a * 0.35, y: k.p.y + k.v.dy * a * 0.35)
+                let less: Double = max(1 - f * 0.5 * taper, 0), size: Double = k.size * twinkle * less * grown(a)
+                let c = color(k.hue, time: time), alpha: Double = settings.trailOpacity * (1 - f * f) * fade
+                let at = CGPoint(x: k.p.x + k.v.dx * a * 0.35, y: k.p.y + k.v.dy * a * 0.35 + fall * a * a)
                 for angle in [0, Double.pi / 2] { s.pops.append(.init(center: at, size: CGSize(width: size * 1.5, height: size * 0.18), angle: angle, color: c, alpha: alpha, corner: size * 0.09)) }
                 s.pops.append(.init(center: at, size: CGSize(width: size * 0.46, height: size * 0.46), angle: 0, color: c.mixed(with: RGBA(0xFFFFFF), 0.5), alpha: alpha, corner: size * 0.23))
             }
         case .bubbles:
             for k in sparks {
                 let a = time - k.born, f = min(a / k.life, 1), d = k.size * (0.6 + 0.4 * f) * grown(a), c = color(k.hue, time: time), alpha = settings.trailOpacity * (1 - f * f * f) * fade
-                let at = CGPoint(x: k.p.x + sin(a * 5 + k.hue * 6) * 3 + k.v.dx * a * 0.2, y: k.p.y + (28 + k.hue * 30) * a)
+                let at = CGPoint(x: k.p.x + sin(a * 5 + k.hue * 6) * 3 + k.v.dx * a * 0.2, y: k.p.y + (28 + k.hue * 30) * a + fall * a * a)
                 s.rings.append(.init(center: at, diameter: d, alpha: alpha, color: c, width: max(d * 0.1, 1)))
                 s.pops.append(.init(center: CGPoint(x: at.x - d * 0.18, y: at.y + d * 0.18), size: CGSize(width: d * 0.2, height: d * 0.2), angle: 0, color: RGBA(0xFFFFFF), alpha: alpha, corner: d * 0.1))
             }
         case .ghosts:
-            for m in marks(age: life, time: time, spacing: max(cursorSize * 0.6, 10), limit: 40) {
-                s.ghosts.append(.init(position: m.p, alpha: settings.trailOpacity * 0.7 * (1 - m.age / life) * m.strength * grown(m.age)))
+            for m in marks(age: life, time: time, spacing: max(cursorSize * 0.6, 10) * max(settings.trailGap, 0.2), limit: 40) {
+                let alpha: Double = settings.trailOpacity * 0.7 * (1 - m.age / life) * m.strength * grown(m.age)
+                s.ghosts.append(EffectScene.Ghost(position: m.p, alpha: alpha))
             }
         }
         if settings.blur != .off {
-            let pts = path(age: shutter, time: time, spacing: 2.5, limit: 40)
-            if pts.count > 3 {
+            let isOwn = settings.blur == .custom, opacity = isOwn ? settings.blurStrength : settings.blur.opacity, from = isOwn ? settings.blurFrom : 250
+            let tail = isOwn ? settings.blurTail : 1, size = cursorSize * (settings.art(.blur) == nil ? 1 : settings.blurImageSize)
+            let pts = path(age: shutter, time: time, spacing: isOwn ? max(settings.blurGap, 1) : 2.5, limit: 40)
+            if pts.count > (isOwn ? 1 : 3) {
                 // Copies overlap. Lower the alpha of each so together they reach the chosen strength.
                 let gap = hypot(pts[1].p.x - pts[0].p.x, pts[1].p.y - pts[0].p.y)
                 let speed = gap * Double(pts.count - 1) / shutter
                 // Fades in between these speeds (points per second), so the blur never pops.
-                let ramp = needsSpeed ? min(max((speed - 250) / 500, 0), 1) : 1
-                let overlap = min(max(cursorSize * 0.45 / max(gap, 0.5), 1), Double(pts.count))
+                let ramp = needsSpeed ? min(max((speed - from) / 500, 0), 1) : 1
+                let overlap = min(max(size * 0.45 / max(gap, 0.5), 1), Double(pts.count))
                 for (i, pt) in pts.enumerated().dropFirst() {
-                    let strength = ramp * settings.blur.opacity * (1 - Double(i) / Double(pts.count))
-                    s.ghosts.append(.init(position: pt.p, alpha: 1 - pow(1 - min(strength, 0.98), 1 / overlap)))
+                    let strength = ramp * opacity * (1 - Double(i) / Double(pts.count)), part = Double(i) / Double(pts.count - 1)
+                    let alpha: Double = 1 - pow(1 - min(strength, 0.98), 1 / overlap)
+                    s.ghosts.append(EffectScene.Ghost(position: pt.p, alpha: alpha, scale: 1 + (tail - 1) * part, part: part))
                 }
             }
         }
@@ -338,14 +350,14 @@ extension EffectModel {
         // Oldest first, so the wide new end covers the narrow old pieces.
         for i in pts.indices.dropFirst().reversed() {
             let f = min(pts[i].age / life, 1)
-            s.capsules.append(.init(from: pts[i - 1].p, to: pts[i].p, width: max(settings.trailWidth * (1 - f), 0.5), color: color(f, time: time)))
+            s.capsules.append(.init(from: pts[i - 1].p, to: pts[i].p, width: max(settings.trailWidth * (1 - f * settings.trailTaper), 0.5), color: color(f, time: time)))
         }
     }
 
     private func addSparks(to s: inout EffectScene, time: Double) {
         for k in sparks {
             let a = time - k.born, f = min(a / k.life, 1)
-            s.dots.append(.init(center: CGPoint(x: k.p.x + k.v.dx * a, y: k.p.y + k.v.dy * a - 90 * a * a), diameter: k.size * (1 - f * 0.6) * grown(a),
+            s.dots.append(.init(center: CGPoint(x: k.p.x + k.v.dx * a, y: k.p.y + k.v.dy * a + (settings.trailFall - 90) * a * a), diameter: k.size * max(1 - f * 0.6 * settings.trailTaper, 0) * grown(a),
                                 color: color(k.hue, time: time), alpha: settings.trailOpacity * (1 - f * f)))
         }
     }
@@ -359,7 +371,8 @@ extension EffectModel {
     private func add(_ c: Click, to s: inout EffectScene, time: Double) {
         let k = settings.clickSize, f = min((time - c.t) / clickLife, 1), ease = 1 - pow(1 - f, 3)
         let color = clickColor(c), strength = settings.clickOpacity, count = Int(settings.clickCount.rounded())
-        func around(_ angle: Double, _ r: Double) -> CGPoint { CGPoint(x: c.p.x + cos(angle) * r, y: c.p.y + sin(angle) * r) }
+        let age = time - c.t, turn = settings.clickSpin * 2 * .pi * f, drop = settings.clickFall * age * age, wide = settings.clickSpread
+        func around(_ angle: Double, _ r: Double) -> CGPoint { CGPoint(x: c.p.x + cos(angle) * r, y: c.p.y + sin(angle) * r + drop) }
         switch settings.click {
         case .none: break
         case .ring, .square:
@@ -375,28 +388,35 @@ extension EffectModel {
         case .burst:
             for i in 0..<count {
                 let d = 7 * k * (1 - f * 0.6)
-                s.pops.append(.init(center: around(Double(i) * 2 * .pi / Double(count), (6 + (i % 2 == 0 ? 30 : 20) * ease) * k), size: CGSize(width: d, height: d), angle: 0,
+                s.pops.append(.init(center: around(Double(i) * 2 * .pi / Double(count) + turn, (6 + (i % 2 == 0 ? 30 : 20) * ease * wide) * k), size: CGSize(width: d, height: d), angle: 0,
                                     color: color, alpha: (1 - f * f) * strength, corner: d / 2))
             }
         case .rays:
             for i in 0..<count {
-                let a = Double(i) * 2 * .pi / Double(count), length = 14 * k * (1 - f)
-                s.pops.append(.init(center: around(a, (12 + 22 * ease) * k), size: CGSize(width: length, height: settings.clickWidth), angle: a, color: color, alpha: (1 - f * f) * strength, corner: settings.clickWidth / 2))
+                let a = Double(i) * 2 * .pi / Double(count) + turn, length = 14 * k * (1 - f)
+                s.pops.append(.init(center: around(a, (12 + 22 * ease * wide) * k), size: CGSize(width: length, height: settings.clickWidth), angle: a, color: color, alpha: (1 - f * f) * strength, corner: settings.clickWidth / 2))
             }
         case .confetti:
             var random = SeededRandom(seed: UInt64(c.number))
             let age = f * 0.9
             for i in 0..<count * 2 {
-                let a = Double.random(in: 0.15...0.85, using: &random) * .pi, v = Double.random(in: 70...190, using: &random) * k, spin = Double.random(in: -12...12, using: &random)
+                let a = Double.random(in: 0.15...0.85, using: &random) * .pi, v = Double.random(in: 70...190, using: &random) * k * wide, spin = Double.random(in: -12...12, using: &random)
                 let tint = i % 3 == 0 ? color : Tint.choices[Int.random(in: 0..<9, using: &random)].first
-                s.pops.append(.init(center: CGPoint(x: c.p.x + cos(a) * v * age, y: c.p.y + sin(a) * v * age - 170 * k * age * age), size: CGSize(width: 7 * k, height: 4 * k), angle: spin * age,
+                s.pops.append(.init(center: CGPoint(x: c.p.x + cos(a) * v * age, y: c.p.y + sin(a) * v * age - 170 * k * age * age + drop), size: CGSize(width: 7 * k, height: 4 * k), angle: spin * age,
                                     color: tint, alpha: (1 - pow(f, 3)) * strength, corner: 1))
             }
         case .emoji:
             let n = Int(settings.clickEmojiCount.rounded())
             for i in 0..<n {
-                let a = n == 1 ? .pi / 2 : Double.pi * (0.15 + 0.7 * Double(i) / Double(n - 1)), r = 10 + 30 * ease * k * (n == 1 ? 1 : 1.3)
-                s.clickStamps.append(.init(center: around(a, r), size: (n == 1 ? 28 : 22) * k * (0.5 + 0.5 * ease), angle: 0, alpha: (1 - f * f) * strength))
+                let a = n == 1 ? .pi / 2 : Double.pi * (0.15 + 0.7 * Double(i) / Double(n - 1)), r = 10 + 30 * ease * k * (n == 1 ? 1 : 1.3) * wide
+                s.clickStamps.append(.init(center: around(a, r), size: (n == 1 ? 28 : 22) * k * (0.5 + 0.5 * ease), angle: turn, alpha: (1 - f * f) * strength))
+            }
+        case .image:
+            // One picture stays on the spot of the click; more of them fly outward.
+            let n = max(Int(settings.clickEmojiCount.rounded()), 1), art = 1 - pow(f, 4)
+            for i in 0..<n {
+                let p = n == 1 ? CGPoint(x: c.p.x, y: c.p.y + drop) : around(.pi / 2 + Double(i) * 2 * .pi / Double(n), (10 + 34 * ease * wide) * k)
+                s.clickStamps.append(.init(center: p, size: (n == 1 ? 56 : 28) * k * (0.5 + 0.5 * ease), angle: turn, alpha: art * strength, age: age, part: f))
             }
         }
     }
@@ -462,10 +482,11 @@ final class SceneLayers {
             l.backgroundColor = d.color.cg
             l.opacity = Float(d.alpha)
         }
-        func stamp(_ image: CGImage?) -> (CALayer, EffectScene.Stamp) -> Void {
+        func stamp(_ image: @escaping (EffectScene.Stamp) -> CGImage?) -> (CALayer, EffectScene.Stamp) -> Void {
             { l, s in
                 l.setAffineTransform(.identity)
-                l.contents = image
+                l.contents = image(s)
+                l.contentsGravity = .resizeAspect
                 l.bounds = CGRect(x: 0, y: 0, width: s.size, height: s.size)
                 l.position = local(s.center)
                 l.setAffineTransform(CGAffineTransform(rotationAngle: s.angle))
@@ -482,13 +503,28 @@ final class SceneLayers {
             l.backgroundColor = d.color.cg
             l.opacity = Float(d.alpha)
         }
-        update(stampHost, scene.stamps, stamp(scene.stamps.isEmpty ? nil : CursorRenderer.stamp(settings.trailEmoji)))
-        update(clickStampHost, scene.clickStamps, stamp(scene.clickStamps.isEmpty ? nil : CursorRenderer.stamp(settings.clickEmoji)))
+        let trailArt = scene.stamps.isEmpty ? nil : settings.art(.trail).flatMap(ArtFiles.load), trailEmoji = scene.stamps.isEmpty || settings.trail != .emoji ? nil : CursorRenderer.stamp(settings.trailEmoji)
+        let clickArt = scene.clickStamps.isEmpty ? nil : settings.art(.click).flatMap(ArtFiles.load), clickEmoji = scene.clickStamps.isEmpty || settings.click != .emoji ? nil : CursorRenderer.stamp(settings.clickEmoji)
+        update(stampHost, scene.stamps, stamp { trailArt?.frame(age: $0.age) ?? trailEmoji })
+        update(clickStampHost, scene.clickStamps, stamp { clickArt?.frame(progress: $0.part) ?? clickEmoji })
+        let blurArt = scene.ghosts.isEmpty ? nil : settings.art(.blur).flatMap(ArtFiles.load), tint = settings.blur == .custom && settings.blurTinted ? settings.blurColor : nil
         update(ghostHost, scene.ghosts) { l, g in
             guard let cursor else { l.isHidden = true; return }
-            l.contents = cursor.image
+            @MainActor func color(_ i: CGImage) -> CGImage { tint.map { ArtFiles.tinted(i, $0) } ?? i }
+            if let part = g.part, let blurArt {
+                let k = max(cursor.size.width, cursor.size.height) * settings.blurImageSize * g.scale / max(blurArt.size.width, blurArt.size.height)
+                l.contents = color(blurArt.frame(progress: part))
+                l.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+                l.bounds = CGRect(x: 0, y: 0, width: blurArt.size.width * k, height: blurArt.size.height * k)
+                // Behind the middle of the cursor, not behind its tip.
+                let at = local(g.position)
+                l.position = CGPoint(x: at.x + cursor.size.width / 2 - cursor.hotspot.x, y: at.y - cursor.size.height / 2 + cursor.hotspot.y)
+                l.opacity = Float(g.alpha)
+                return
+            }
+            l.contents = g.part == nil ? cursor.image : color(cursor.image)
             l.anchorPoint = CGPoint(x: cursor.hotspot.x / cursor.size.width, y: 1 - cursor.hotspot.y / cursor.size.height)
-            l.bounds = CGRect(origin: .zero, size: cursor.size)
+            l.bounds = CGRect(x: 0, y: 0, width: cursor.size.width * g.scale, height: cursor.size.height * g.scale)
             l.position = local(g.position)
             l.opacity = Float(g.alpha)
         }

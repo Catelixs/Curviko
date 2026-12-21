@@ -158,7 +158,9 @@ struct CursorDesign: Codable, Hashable, Identifiable {
 }
 
 enum TrailStyle: String, Codable, CaseIterable, Identifiable {
-    case none, line, comet, dots, sparkles, stars, bubbles, emoji, ghosts
+    case none, line, comet, dots, sparkles, stars, bubbles, emoji, ghosts, image
+    /// Without the picture of the user, which has tiles of its own.
+    static let drawn = allCases.filter { $0 != .image }
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -171,12 +173,14 @@ enum TrailStyle: String, Codable, CaseIterable, Identifiable {
         case .comet: return L("Komeet")
         case .stars: return L("Sterren")
         case .bubbles: return L("Bubbels")
+        case .image: return L("Eigen plaatje")
         }
     }
 }
 
 enum ClickStyle: String, Codable, CaseIterable, Identifiable {
-    case none, ring, echo, square, pulse, burst, rays, confetti, emoji
+    case none, ring, echo, square, pulse, burst, rays, confetti, emoji, image
+    static let drawn = allCases.filter { $0 != .image }
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -189,6 +193,7 @@ enum ClickStyle: String, Codable, CaseIterable, Identifiable {
         case .confetti: return L("Confetti")
         case .burst: return L("Spetter")
         case .emoji: return L("Emoji")
+        case .image: return L("Eigen plaatje")
         }
     }
 }
@@ -203,7 +208,7 @@ struct Tint: Codable, Hashable {
 }
 
 enum BlurLevel: String, Codable, CaseIterable, Identifiable {
-    case off, subtle, normal, strong
+    case off, subtle, normal, strong, custom
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -211,6 +216,7 @@ enum BlurLevel: String, Codable, CaseIterable, Identifiable {
         case .subtle: return L("Subtiel")
         case .normal: return L("Normaal")
         case .strong: return L("Sterk")
+        case .custom: return L("Zelf instellen")
         }
     }
     /// Seconds of recent movement that are smeared.
@@ -218,7 +224,7 @@ enum BlurLevel: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .off: return 0
         case .subtle: return 0.025
-        case .normal: return 0.045
+        case .normal, .custom: return 0.045
         case .strong: return 0.09
         }
     }
@@ -226,7 +232,7 @@ enum BlurLevel: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .off: return 0
         case .subtle: return 0.45
-        case .normal: return 0.6
+        case .normal, .custom: return 0.6
         case .strong: return 0.8
         }
     }
@@ -237,6 +243,21 @@ struct EffectSettings: Codable, Equatable {
     var pauseInFullScreen = true
 
     var blur = BlurLevel.normal
+    // The rest of the blur only counts for `.custom`.
+    /// Seconds of recent movement that are smeared.
+    var blurTime = 0.045
+    var blurStrength = 0.6
+    /// Points between two copies. Far apart they show as separate pictures.
+    var blurGap = 2.5
+    /// Size of the last copy, compared to the first.
+    var blurTail = 1.0
+    /// Points per second from where the blur begins to show.
+    var blurFrom = 250.0
+    var blurTinted = false
+    var blurColor = RGBA(0x7C5CFF)
+    /// A picture in the Images folder instead of the cursor.
+    var blurImage = ""
+    var blurImageSize = 1.0
 
     var trail = TrailStyle.none
     /// Seconds a piece of the trail stays visible.
@@ -248,6 +269,16 @@ struct EffectSettings: Codable, Equatable {
     var rainbow = false
 
     var trailEmoji = "✨"
+    var trailImage = ""
+    // Details, multiplied with what the style does by itself; 1 is normal.
+    var trailGap = 1.0
+    var trailSpread = 1.0
+    var trailTaper = 1.0
+    var trailTurn = 1.0
+    /// Extra push up or down, in points per second squared.
+    var trailFall = 0.0
+    /// Pictures point where the mouse goes.
+    var trailAims = false
 
     var click = ClickStyle.none
     var clickColor = RGBA(0x7C5CFF)
@@ -259,6 +290,11 @@ struct EffectSettings: Codable, Equatable {
     var clickOpacity = 1.0
     var clickWidth = 3.0
     var clickCount = 10.0
+    var clickImage = ""
+    var clickSpread = 1.0
+    var clickFall = 0.0
+    /// Turns during the effect.
+    var clickSpin = 0.0
     /// Every click another color.
     var clickRainbow = false
     var clickRightOwn = false
@@ -275,6 +311,18 @@ struct EffectSettings: Codable, Equatable {
     }
 
     var isActive: Bool { enabled && (blur != .off || trail != .none || clickRing) }
+
+    /// Names of the user's own files.
+    var files: [String] { [blurImage, trailImage, clickImage, clickSound.contains(".") ? clickSound : ""].filter { !$0.isEmpty } }
+
+    /// From a ready-made blur to sliders that start at the same look.
+    mutating func tuneBlur() {
+        guard blur != .custom else { return }
+        let d = EffectSettings(), from = blur == .off ? .normal : blur
+        blurTime = from.shutter; blurStrength = from.opacity
+        (blurGap, blurTail, blurFrom, blurTinted, blurImage, blurImageSize) = (d.blurGap, d.blurTail, d.blurFrom, d.blurTinted, d.blurImage, d.blurImageSize)
+        blur = .custom
+    }
 
     /// The part a theme decides. The two switches belong to the user.
     func sameLook(as o: EffectSettings) -> Bool {
@@ -327,6 +375,8 @@ struct Preferences: Codable, Equatable {
 
 struct AppState: Codable {
     var designs: [CursorDesign] = []
+    /// Own pictures for effects.
+    var art: [EffectArt] = []
     var themes: [Theme] = []
     var assigned: [String: UUID] = [:]
     var cursorsEnabled = true

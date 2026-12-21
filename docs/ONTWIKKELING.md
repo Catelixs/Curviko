@@ -32,7 +32,7 @@ open Curviko.app
 
 ## Interface en verbruik
 
-- Vijf pagina's: Thema's, Aanpassen, Handig, Automatisch en Instellingen. Grootte en kleur staan altijd naast het voorbeeld; de rest is verdeeld over vijf stappen.
+- Zes pagina's: Thema's, Aanpassen, Buddy's, Handig, Automatisch en Instellingen. Thema's, Aanpassen en Buddy's beginnen met een gekleurd vlak (`StageColors`) in de kleuren van het thema. Bij Aanpassen staan grootte en kleur altijd in beeld; de rest is verdeeld over vier stappen, met de keuze van nu eronder.
 - `AppState.scale` vermenigvuldigt elke cursor, `AppState.tint` kleurt getekende vormen. De ontwerpen zelf veranderen niet, dus "Origineel" en ongedaan maken werken altijd.
 - `Store.remember()` bewaart elke wijziging voor ⌘Z; slepen aan een schuif telt als één stap.
 - Het venster bestaat alleen als het open is. Bij sluiten geeft `Store.purge()` de plaatjes vrij.
@@ -106,6 +106,27 @@ De pixeldata in `SpriteData.swift` is gemaakt met een los script uit de originel
 - Pixelcursors: Megabyte Games (https://megabyte-games.itch.io/mouse-cursor-pack); vizieren: CyanGlaz (https://cyanglaz.itch.io/animated-crosshair-cursor-pack)
 - Vos, konijn, wolf, beer, hert, zwijn: https://opengameart.org/content/animated-wild-animals
 - Kikker, uil, eekhoorn: https://opengameart.org/node/185579
-- Poesje en zwarte kat: LuizMelo (https://luizmelo.itch.io/pet-cat-pack); eendje: pale-tale (https://pale-tale.itch.io/duck-animated-sprite)
+- Poesje en zwarte kat: LuizMelo (https://luizmelo.itch.io/pet-cat-pack); eendje: oorspronkelijk van Alex Eckardt, uitgegeven door pale-tale (https://pale-tale.itch.io/duck-animated-sprite)
 - Slijm: https://opengameart.org/content/pixel-art-animated-slime
 - Vlinder, kever, spin en de monstertjes: hensji (https://opengameart.org/content/71-monsters-animations)
+
+### Controle van de rechten (21 december 2026)
+- Opnieuw zelf gelezen, met CC0 op de pagina: LuizMelo, pale-tale, Megabyte Games, CyanGlaz.
+- OpenGameArt en Kenney laten zich niet automatisch lezen. OpenGameArt is gelezen op 20 december 2026 (CC0 op alle vier de pagina's) en de zoekresultaten van 21 december zeggen hetzelfde.
+- Eendje: in de reacties meldt Alex Eckardt dat de tekening die naar rechts kijkt van hem of haar is, en zegt daarna: "Consider the asset CC0 - use it however you want". Daarom staat die naam erbij.
+- CC0 gaat niet over merken en garandeert niet dat de maker alles zelf tekende. Daarom kijken we ook zelf of een figuur niet op een bekend figuur lijkt, en heet de rode vos geen "Fire fox" (Firefox is een merk van Mozilla).
+- Nano Pet (github.com/Poseima/nano-pet): de README zegt MIT, maar er is geen licentiebestand; de figuren zijn van Nintendo, HoYoverse en anderen. `actions.xml` komt uit Shimeji (zlib/BSD, met naamsvermelding). Wij gebruiken er niets van: geen code, geen plaatjes, geen instellingen.
+- MaCursor is GPL-3.0. Code daaruit zou Curviko ook GPL maken, dus die nemen we niet over.
+
+## Buddy's die op ontdekking gaan
+- `Explorer.swift` is alleen rekenwerk: `Ground` zijn de randen waarop iemand kan staan (onderkant van het scherm en de zichtbare bovenranden van vensters), `Explorer` plant steeds één stap.
+- `BuddyEngine` geeft die hele stap aan de window server. De app doet dus niets terwijl een buddy loopt. Alleen wie op een venster zit, kijkt eens per seconde of dat venster er nog is.
+- Van vensters gebruiken we alleen de plaats. Daar is geen toestemming voor nodig.
+
+## Testen
+- `Tests/build.sh <map>` bouwt de app één keer als bibliotheek en daarna alle tests; `Tests/run.sh <map>` draait ze (Curviko stopt dan even).
+
+## Eigen plaatjes bij effecten
+- `EffectArt` is een plaatje van de gebruiker voor effect, trail of klik. `ArtFiles` leest het, knipt lege randen weg en verkleint het tot 256 punten. Bestanden staan in Images en gaan mee in de reservekopie.
+- De details in `EffectSettings` zijn factoren: 1 is wat de stijl zelf doet. Bestaande thema's zien er daardoor precies hetzelfde uit; dat is per stijl vergeleken met 1.2.4.
+- `Wallpaper` leest het bureaublad pas als iemand erop klikt. Bij een bewegend bureaublad noemt macOS alleen zijn standaardplaatje; dan zoekt Curviko de film op in een bestand dat Apple niet beschrijft. Lukt dat niet, dan valt hij terug op het standaardplaatje of een patroon.

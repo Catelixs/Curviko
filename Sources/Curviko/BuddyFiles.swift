@@ -142,8 +142,7 @@ extension Store {
 
     func delete(_ b: OwnBuddy) {
         var all = buddy
-        all.pals.removeAll { $0.id == b.id }
-        if all.pal == b.id { all.pal = nil; if all.kind == .own { all.kind = .cat } }
+        all.forget(pal: b.id)
         buddy = all
         sweep()
     }

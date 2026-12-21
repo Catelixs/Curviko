@@ -347,7 +347,7 @@ final class Store: ObservableObject {
     }
     /// Why a buddy that is on cannot be seen now.
     var buddyBlocker: Blocker? {
-        if !state.buddy.isComplete { return Blocker(text: L("Kies eerst een buddy."), button: "") {} }
+        if !state.buddy.crew.contains(where: { state.buddy.only($0).isComplete }) { return Blocker(text: L("Kies eerst een buddy."), button: "") {} }
         if let b = pauseBlocker ?? gameBlocker { return b }
         if mode == .presentation { return Blocker(text: L("De presentatiestand staat aan, dus je buddy rust even."), button: L("Presentatiestand uit")) { [weak self] in self?.mode = .normal } }
         if onBattery, prefs.battery == .off { return Blocker(text: L("Effecten staan uit op de batterij, dus je buddy rust even."), button: L("Toch aan")) { [weak self] in self?.prefs.battery = .same } }
@@ -694,6 +694,7 @@ final class Store: ObservableObject {
         e.trailStart = tint.first
         e.trailEnd = tint.second
         e.clickColor = tint.first
+        e.blurColor = tint.first
         e.rainbow = false
         effects = e
         applySoon()
@@ -708,11 +709,11 @@ final class Store: ObservableObject {
         var e = base.effects
         e.enabled = true
         e.pauseInFullScreen = effects.pauseInFullScreen
-        e.trail = TrailStyle.allCases.filter { $0 != .none }.randomElement() ?? .line
+        e.trail = TrailStyle.drawn.filter { $0 != .none }.randomElement() ?? .line
         e.trailEmoji = Self.trailEmoji.randomElement() ?? "✨"
         e.trailWidth = .random(in: 7...15)
         e.trailLife = .random(in: 0.3...0.6)
-        e.click = ClickStyle.allCases.filter { $0 != .none }.randomElement() ?? .ring
+        e.click = ClickStyle.drawn.filter { $0 != .none }.randomElement() ?? .ring
         e.clickEmoji = Self.clickEmoji.randomElement() ?? "❤️"
         e.clickRainbow = false
         e.blur = [.subtle, .normal].randomElement() ?? .subtle
@@ -721,6 +722,75 @@ final class Store: ObservableObject {
     }
     static let trailEmoji = ["✨", "❤️", "⭐️", "🔥", "❄️", "🌸", "🍀", "🫧"]
     static let clickEmoji = ["❤️", "💥", "⭐️", "🎉", "👍", "😂", "🦋", "💸"]
+
+    // MARK: Own pictures for effects
+
+    func art(_ place: EffectArt.Place) -> [EffectArt] { state.art.filter { $0.place == place } }
+
+    /// Copies pictures into the app and uses the last one.
+    @discardableResult
+    func addArt(_ urls: [URL], for place: EffectArt.Place) -> Bool {
+        var failed: [String] = [], added: EffectArt?
+        for url in urls {
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            guard size <= ArtFiles.maxBytes, let d = ImageFiles.importDesign(from: url), let file = d.files.first else { failed.append(url.lastPathComponent); continue }
+            guard ArtFiles.load(file) != nil else { ImageFiles.delete(file); failed.append(url.lastPathComponent); continue }
+            let new = EffectArt(name: d.name, file: file, place: place)
+            state.art.append(new)
+            added = new
+        }
+        if !failed.isEmpty { message = L("Niet gelukt om te lezen") + ": " + failed.joined(separator: ", ") + ". " + L("Kies een plaatje van hooguit 20 MB.") }
+        guard let added else { return false }
+        var e = effects
+        e.enabled = true
+        e.use(added.file, for: place)
+        effects = e
+        save()
+        return true
+    }
+
+    /// Off the list. The file stays as long as a theme or an undo step needs it.
+    func deleteArt(_ art: EffectArt) {
+        state.art.removeAll { $0.id == art.id }
+        var e = effects
+        if e.art(art.place) == art.file {
+            switch art.place {
+            case .blur: e.blurImage = ""
+            case .trail: e.trail = .none; e.trailImage = ""
+            case .click: e.click = .none; e.clickImage = ""
+            }
+            effects = e
+        }
+        save()
+    }
+
+    /// Takes the even background out of a picture, wherever it is used now.
+    func cleanArt(_ file: String) {
+        guard let new = ArtFiles.clean(file) else { message = L("De achtergrond is niet effen genoeg om weg te halen. Bewaar je plaatje als PNG met een doorzichtige achtergrond."); return }
+        for i in state.art.indices where state.art[i].file == file { state.art[i].file = new }
+        var e = effects
+        if e.blurImage == file { e.blurImage = new }
+        if e.trailImage == file { e.trailImage = new }
+        if e.clickImage == file { e.clickImage = new }
+        effects = e
+        save()
+    }
+
+    /// Back to the standard details; the chosen style and picture stay.
+    func resetDetails(_ place: EffectArt.Place) {
+        let d = EffectSettings()
+        var e = effects
+        switch place {
+        case .blur: (e.blurTime, e.blurStrength, e.blurGap, e.blurTail, e.blurFrom, e.blurTinted, e.blurImageSize) = (d.blurTime, d.blurStrength, d.blurGap, d.blurTail, d.blurFrom, false, 1)
+        case .trail:
+            (e.trailLife, e.trailWidth, e.trailOpacity) = (d.trailLife, d.trailWidth, d.trailOpacity)
+            (e.trailGap, e.trailSpread, e.trailTaper, e.trailTurn, e.trailFall, e.trailAims) = (1, 1, 1, 1, 0, false)
+        case .click:
+            (e.clickSize, e.clickLife, e.clickOpacity, e.clickWidth, e.clickCount, e.clickEmojiCount) = (d.clickSize, d.clickLife, d.clickOpacity, d.clickWidth, d.clickCount, d.clickEmojiCount)
+            (e.clickSpread, e.clickFall, e.clickSpin) = (1, 0, 0)
+        }
+        effects = e
+    }
 
     // MARK: Undo
 
@@ -862,7 +932,8 @@ final class Store: ObservableObject {
     }
 
     private var usedFiles: Set<String> {
-        Set(state.designs.flatMap(\.files) + state.buddy.pals.flatMap(\.files) + ([state.effects] + state.themes.map(\.effects)).map(\.clickSound).filter { $0.contains(".") })
+        Set(state.designs.flatMap(\.files) + state.buddy.pals.flatMap(\.files) + state.art.map(\.file)
+            + ([state.effects] + state.themes.map(\.effects) + history.map(\.effects)).flatMap(\.files))
     }
 
     /// Removes pictures that were tried in the editor but not kept.

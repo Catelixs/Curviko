@@ -44,9 +44,9 @@ Curviko kijkt één keer per dag of er een nieuwe versie is. Is die er, dan zie 
 - **35 thema's**: pijl, handje, tekstcursor en effecten die bij elkaar horen. De meeste bewegen: kleurverloop, vlammen, golven, noorderlicht, sneeuw, vallende code, een regenboog.
 - **Je eigen cursor** van een emoji, foto of GIF, een vorm of zelfgetekende pixel art. Een ander plaatje als je klikt of als de muis stilstaat. Windows-cursors (`.cur` en `.ani`) werken ook.
 - **Pixel-art-studio** met beeldjes voor animatie; exporteren als PNG of GIF.
-- **Motion blur en trails**: lint, komeet, stippen, vonken, sterren, bubbels, emoji, schaduw.
+- **Motion blur en trails**: lint, komeet, stippen, vonken, sterren, bubbels, emoji, schaduw, of je eigen plaatje of GIF. Voor elk detail is er een slider.
 - **Klikeffecten**: ringen, golven, spetters, confetti, emoji en een klikgeluid.
-- **Cursor Buddy**: kat, hond, spookje, robot of ruimteschip, 26 pixeldieren, insecten en monstertjes, of een buddy die je zelf maakt. Importeer een foto, GIF of spritesheet en deel je buddy als bestand.
+- **Buddy's**: tot zes vriendjes tegelijk. Elke buddy volgt je cursor of gaat zelf op ontdekking: hij loopt onderaan je scherm, zit op je vensters, doet dutjes, en je kunt hem oppakken en gooien. Kies een kat, hond, spookje, robot of ruimteschip, 26 pixeldieren, insecten en monstertjes, of maak er zelf een van een foto, GIF of spritesheet.
 - **Handig**: vind mijn cursor, spotlight, markering, presentatie- en gamestand, cursor verbergen bij stilstand, geselecteerde tekst voorlezen.
 - **Automatische thema's**: wisselen met licht en donker, op vaste tijden, willekeurig of per app.
 - **Licht voor je Mac**: als de muis stilstaat, wordt er niets getekend. Bespaar energie op de batterij, of zet de effecten daar uit.
@@ -91,3 +91,5 @@ Technische uitleg staat in [docs/ONTWIKKELING.md](docs/ONTWIKKELING.md).
 De code valt onder de [MIT-licentie](LICENSE): gebruik, verander en deel hem zoals je wilt, als je de licentietekst meegeeft.
 
 De plaatjes in Curviko zijn allemaal CC0 (publiek domein) en door anderen gemaakt; zie de tabel in de [Engelse README](README.md#licence).
+
+Hoe buddy's bewegen is onze eigen code; er is niets overgenomen uit andere apps met bureaubladdiertjes. Curviko heeft geen figuren uit games, films of anime, want die zijn van hun makers. Importeer of deel je zelf een plaatje, let er dan op dat je het mag gebruiken. Staat er per ongeluk iets van jou in? [Laat het weten](https://github.com/Catelixs/Curviko/issues), dan halen we het eruit.

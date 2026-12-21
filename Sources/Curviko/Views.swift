@@ -2,22 +2,33 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Page: String, CaseIterable, Identifiable {
-    case themes, customize, tools, automatic, settings
+    case themes, customize, buddies, tools, automatic, settings
     var id: String { rawValue }
     var title: String {
         switch self {
         case .themes: return L("Thema's")
         case .customize: return L("Aanpassen")
+        case .buddies: return L("Buddy's")
         case .tools: return L("Handig")
         case .automatic: return L("Automatisch")
         case .settings: return L("Instellingen")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .themes: return "square.grid.2x2"
+        case .customize: return "slider.horizontal.3"
+        case .buddies: return "pawprint"
+        case .tools: return "magnifyingglass"
+        case .automatic: return "clock"
+        case .settings: return "gearshape"
         }
     }
 }
 
 /// The steps of L("Aanpassen"). Size and color are always in view, next to them.
 enum Part: Int, CaseIterable, Identifiable {
-    case cursor, effect, trail, click, buddy
+    case cursor, effect, trail, click
     var id: Int { rawValue }
     var title: String {
         switch self {
@@ -25,11 +36,8 @@ enum Part: Int, CaseIterable, Identifiable {
         case .effect: return L("Effect")
         case .trail: return L("Trail")
         case .click: return L("Klikken")
-        case .buddy: return "Buddy"
         }
     }
-    var next: Part? { Part(rawValue: rawValue + 1) }
-    var previous: Part? { Part(rawValue: rawValue - 1) }
 }
 
 struct ContentView: View {
@@ -40,8 +48,8 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Picker(L("Pagina"), selection: $page) { ForEach(Page.allCases) { Text($0.title).tag($0) } }
-                    .pickerStyle(.segmented).labelsHidden().frame(width: 560)
+                // Room for the window buttons on the left; the pictures go first when it gets tight.
+                ViewThatFits(in: .horizontal) { tabs(icons: true); tabs(icons: false) }.padding(.horizontal, 64)
                 HStack {
                     Spacer()
                     Button { store.undo() } label: { Image(systemName: "arrow.uturn.backward").font(.title3) }
@@ -54,6 +62,7 @@ struct ContentView: View {
             switch page {
             case .themes: ThemesView(store: store) { page = .customize }
             case .customize: CustomizeView(store: store, part: part)
+            case .buddies: BuddyView(store: store)
             case .tools: ToolsView(store: store)
             case .automatic: AutomationView(store: store)
             case .settings: SettingsView(store: store)
@@ -68,6 +77,63 @@ struct ContentView: View {
             Button(L("Oké")) {}
         } message: { Text(store.message ?? "") }
     }
+
+    private func tabs(icons: Bool) -> some View {
+        HStack(spacing: 2) { ForEach(Page.allCases) { p in Tab(page: p, icon: icons, on: page == p) { page = p } } }
+            .accessibilityElement(children: .contain).accessibilityLabel(L("Pagina"))
+    }
+
+    private struct Tab: View {
+        let page: Page, icon: Bool, on: Bool
+        let action: () -> Void
+        @ViewState private var hovering = false
+        var body: some View {
+            Button(action: action) {
+                HStack(spacing: 6) {
+                    if icon { Image(systemName: page.symbol).imageScale(.medium).frame(width: 18) }
+                    // The bold text keeps its place, so nothing moves when another page is chosen.
+                    Text(page.title).fontWeight(.semibold).hidden().overlay(Text(page.title).fontWeight(on ? .semibold : .medium).fixedSize())
+                }
+                .fixedSize()
+                .foregroundStyle(on ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.secondary))
+                .padding(.horizontal, 10).frame(height: 30)
+                .background(RoundedRectangle(cornerRadius: 9).fill(on ? AnyShapeStyle(Color.accent.opacity(0.13)) : AnyShapeStyle(.quaternary.opacity(hovering ? 0.6 : 0))))
+                .contentShape(RoundedRectangle(cornerRadius: 9))
+            }
+            .buttonStyle(.plain).onHover { hovering = $0 }
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
+    }
+}
+
+/// The colored part at the top of a page.
+struct StageColors: View {
+    let effects: EffectSettings
+    var body: some View {
+        LinearGradient(colors: [effects.trailStart.color.opacity(0.14), effects.trailEnd.color.opacity(0.32)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+/// A round button that chooses what a list shows.
+struct Chip: View {
+    let title: String
+    var symbol: String?
+    let on: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let symbol { Image(systemName: symbol).foregroundStyle(.yellow).imageScale(.small) }
+                Text(title).lineLimit(1).fixedSize()
+            }
+            .font(.callout.weight(.medium))
+            .foregroundStyle(on ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor)) : AnyShapeStyle(.primary))
+            .padding(.horizontal, 11).padding(.vertical, 5)
+            .background(Capsule().fill(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.quaternary.opacity(0.6))))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+    }
 }
 
 struct Card: ViewModifier {
@@ -75,9 +141,9 @@ struct Card: ViewModifier {
     var hovering: Bool
     func body(content: Content) -> some View {
         content
-            .background(.quaternary.opacity(hovering ? 0.7 : 0.45))
+            .background(selected ? AnyShapeStyle(Color.accent.opacity(0.12)) : AnyShapeStyle(.quaternary.opacity(hovering ? 0.75 : 0.45)))
             .clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Color.accent : .primary.opacity(0.08), lineWidth: selected ? 2.5 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Color.accent : .clear, lineWidth: 2))
             .contentShape(RoundedRectangle(cornerRadius: 14))
     }
 }
@@ -113,23 +179,37 @@ struct ThemesView: View {
     @ViewState private var naming = false
     @ViewState private var renaming: Theme?
     @ViewState private var newName = ""
+    @ViewState private var shelf = Shelf.all
+
+    private enum Shelf: Hashable { case all, starred, own, group(Int) }
+
+    private var shown: [Theme] {
+        switch shelf {
+        // The colorful ones first; a page full of grey says little.
+        case .all: return store.state.themes + [1, 0, 2, 3].flatMap { Catalog.groups[$0].themes }
+        case .starred: return store.themes.filter { store.automation.favorites.contains($0.id) }
+        case .own: return store.state.themes
+        case .group(let i): return Catalog.groups[i].themes
+        }
+    }
 
     var body: some View {
         let isSaved = store.themes.contains { store.isCurrent($0) }
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                if !isSaved || !store.state.themes.isEmpty {
-                    group(L("Van jou")) {
-                        if !isSaved {
-                            ThemeCard(store: store, theme: store.current, selected: store.cursorsEnabled && store.effects.enabled, action: { naming = true }) {
-                                Text(L("Bewaar…")).font(.callout).foregroundStyle(Color.accent)
-                            }
-                            .overlay(alignment: .topLeading) { adjust(L("Jouw mix"), customize) }
-                        }
-                        ForEach(store.state.themes) { card($0) }
-                    }
+            VStack(alignment: .leading, spacing: 18) {
+                Hero(store: store, isSaved: isSaved, customize: customize) { naming = true }
+                HStack(spacing: 6) {
+                    Chip(title: L("Alles"), on: shelf == .all) { shelf = .all }
+                    Chip(title: L("Met ster"), symbol: "star.fill", on: shelf == .starred) { shelf = .starred }
+                    Chip(title: L("Van jou"), on: shelf == .own) { shelf = .own }
+                    ForEach(Array(Catalog.groups.enumerated()), id: \.offset) { i, g in Chip(title: L(g.title), on: shelf == .group(i)) { shelf = .group(i) } }
                 }
-                ForEach(Catalog.groups, id: \.title) { g in group(L(g.title)) { ForEach(g.themes) { card($0) } } }
+                let list = shown
+                if list.isEmpty {
+                    Text(shelf == .starred ? L("Nog geen thema's met een ster. Zet je muis op een thema en klik op de ster.") : L("Nog geen eigen thema's. Pas er een aan en bewaar het."))
+                        .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 48)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 16)], spacing: 16) { ForEach(list) { card($0) } }
             }
             .padding(20)
         }
@@ -141,33 +221,18 @@ struct ThemesView: View {
         }
     }
 
-    private func group<C: View>(_ title: String, @ViewBuilder _ cards: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 16)], spacing: 16, content: cards)
-        }
-    }
-
     private func card(_ theme: Theme) -> some View {
-        ThemeCard(store: store, theme: theme, selected: store.isCurrent(theme), action: { store.apply(theme) }) {
-            HStack(spacing: 4) {
-                ForEach([CursorRole.hand, .text]) { role in
-                    FaceView(face: store.face(role, Store.tinted(store.design(theme.cursors[role.rawValue]), theme.tint)), side: 20)
+        ThemeCard(store: store, theme: theme, selected: store.isCurrent(theme), change: { change(theme) }) { store.apply(theme) }
+            .contextMenu {
+                Button(L("Aanpassen…")) { change(theme) }
+                Button(store.automation.favorites.contains(theme.id) ? L("Ster weghalen") : L("Ster geven")) { store.toggleFavorite(theme) }
+                Button(L("Dupliceren")) { store.duplicate(theme) }
+                if store.state.themes.contains(theme) {
+                    Button(L("Naam veranderen…")) { newName = theme.name; renaming = theme }
+                    Divider()
+                    Button(L("Verwijderen"), role: .destructive) { store.delete(theme) }
                 }
             }
-        }
-        .overlay(alignment: .topLeading) { adjust(store.title(theme)) { change(theme) } }
-        .overlay(alignment: .topTrailing) { star(theme) }
-        .contextMenu {
-            Button(L("Aanpassen…")) { change(theme) }
-            Button(store.automation.favorites.contains(theme.id) ? L("Ster weghalen") : L("Ster geven")) { store.toggleFavorite(theme) }
-            Button(L("Dupliceren")) { store.duplicate(theme) }
-            if store.state.themes.contains(theme) {
-                Button(L("Naam veranderen…")) { newName = theme.name; renaming = theme }
-                Divider()
-                Button(L("Verwijderen"), role: .destructive) { store.delete(theme) }
-            }
-        }
     }
 
     /// Use the theme and open it, so every part of it can be changed or taken out.
@@ -176,19 +241,52 @@ struct ThemesView: View {
         customize()
     }
 
-    private func adjust(_ name: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: "slider.horizontal.3").foregroundStyle(.secondary).padding(10).contentShape(Rectangle()) }
-            .buttonStyle(.plain).help(L("Aanpassen")).accessibilityLabel(name + ": " + L("Aanpassen"))
-    }
+}
 
-    private func star(_ theme: Theme) -> some View {
-        let on = store.automation.favorites.contains(theme.id)
-        return Button { store.toggleFavorite(theme) } label: {
-            Image(systemName: on ? "star.fill" : "star").foregroundStyle(on ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary)).padding(10).contentShape(Rectangle())
+/// What is in use now, large.
+private struct Hero: View {
+    @ObservedObject var store: Store
+    let isSaved: Bool
+    let customize: () -> Void
+    let save: () -> Void
+    @ViewState private var hovering = false
+
+    var body: some View {
+        let e = store.shownEffects
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L("Nu in gebruik")).font(.callout).foregroundStyle(.secondary)
+                Text(store.themes.first { store.isCurrent($0) }.map(store.title) ?? L("Jouw mix")).font(.title.bold()).lineLimit(1)
+                Text(store.summary).foregroundStyle(.secondary).lineLimit(1)
+                HStack(spacing: 10) {
+                    Button(action: customize) { Label(L("Aanpassen"), systemImage: "slider.horizontal.3") }.buttonStyle(.borderedProminent)
+                    if !isSaved { Button(L("Bewaar als thema"), action: save) }
+                    Button { store.surprise() } label: { Label(L("Verras me"), systemImage: "dice") }
+                }
+                .controlSize(.large).fixedSize().padding(.top, 10)
+            }
+            .layoutPriority(1)
+            EffectPreview(effects: e, face: store.previewFace, animates: hovering).frame(maxWidth: 340).frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .buttonStyle(.plain)
-        .help(L("Thema's met een ster gebruik je bij willekeurig wisselen en met de sneltoets voor het volgende thema."))
-        .accessibilityLabel(store.title(theme) + ": " + (on ? L("Ster weghalen") : L("Ster geven")))
+        .padding(.leading, 22).frame(height: 156)
+        .background(StageColors(effects: store.effects))
+        .clipShape(RoundedRectangle(cornerRadius: 16)).contentShape(RoundedRectangle(cornerRadius: 16))
+        .onHover { hovering = $0 }
+    }
+}
+
+@MainActor extension Store {
+    /// The effects as they show now: none at all while they are turned off.
+    var shownEffects: EffectSettings {
+        var e = effects
+        if !e.enabled { e.blur = .off; e.trail = .none; e.click = .none }
+        return e
+    }
+    /// The present look in a few words.
+    var summary: String {
+        let e = shownEffects
+        let parts = [e.blur == .off ? nil : "Motion blur", e.trail == .none ? nil : L("Trail") + ": " + e.trail.title, e.click == .none ? nil : L("Klik") + ": " + e.click.title].compactMap { $0 }
+        return parts.isEmpty ? L("Zonder effecten") : parts.joined(separator: " · ")
     }
 }
 
@@ -207,35 +305,52 @@ private struct SaveTheme: ViewModifier {
     }
 }
 
-private struct ThemeCard<Accessory: View>: View {
+private struct ThemeCard: View {
     let store: Store
     let theme: Theme
     let selected: Bool
+    let change: () -> Void
     let action: () -> Void
-    @ViewBuilder let accessory: Accessory
     @ViewState private var hovering = false
 
     var body: some View {
-        let e = theme.effects, plain = theme.cursors.isEmpty && e.trail == .none
+        let e = theme.effects, plain = theme.cursors.isEmpty && e.trail == .none, name = store.title(theme), starred = store.automation.favorites.contains(theme.id)
+        let shape = RoundedRectangle(cornerRadius: 14)
         Button(action: action) {
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 EffectPreview(effects: e, face: store.face(.arrow, Store.tinted(store.design(theme.cursors[CursorRole.arrow.rawValue]), theme.tint)), animates: hovering)
-                    .frame(height: 128)
-                    .background(LinearGradient(colors: plain ? [.primary.opacity(0.03), .primary.opacity(0.07)]
-                                                   : [e.trailStart.color.opacity(0.10), e.trailEnd.color.opacity(0.24)],
+                    .frame(height: 124)
+                    .background(LinearGradient(colors: plain ? [.primary.opacity(0.04), .primary.opacity(0.11)]
+                                                   : [e.trailStart.color.opacity(0.12), e.trailEnd.color.opacity(0.28)],
                                                startPoint: .topLeading, endPoint: .bottomTrailing))
-                HStack {
-                    Text(store.title(theme)).font(.headline).lineLimit(1)
-                    Spacer()
-                    accessory
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(selected ? Color.accent : .primary.opacity(hovering ? 0.2 : 0), lineWidth: selected ? 3 : 1))
+                HStack(spacing: 6) {
+                    Text(name).fontWeight(.semibold).lineLimit(1)
+                    if selected { Image(systemName: "checkmark").font(.caption.bold()) }
                 }
-                .padding(.horizontal, 14).frame(height: 44)
+                .foregroundStyle(selected ? Color.accent : .primary)
+                .padding(.leading, 4).padding(.trailing, 28).frame(height: 32)
             }
-            .modifier(Card(selected: selected, hovering: hovering))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hovering = $0 }
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .overlay(alignment: .bottomTrailing) {
+            Button { store.toggleFavorite(theme) } label: {
+                Image(systemName: starred ? "star.fill" : "star").foregroundStyle(starred ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary)).frame(width: 28, height: 32).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).opacity(starred || hovering ? 1 : 0)
+            .help(L("Thema's met een ster gebruik je bij willekeurig wisselen en met de sneltoets voor het volgende thema."))
+            .accessibilityLabel(name + ": " + (starred ? L("Ster weghalen") : L("Ster geven")))
+        }
+        .overlay(alignment: .topLeading) {
+            Button(action: change) {
+                Image(systemName: "slider.horizontal.3").frame(width: 28, height: 28).background(.regularMaterial, in: Circle()).padding(8).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).opacity(hovering ? 1 : 0).help(L("Aanpassen")).accessibilityLabel(name + ": " + L("Aanpassen"))
+        }
+        .onHover { hovering = $0 }
     }
 }
 
@@ -245,60 +360,82 @@ struct CustomizeView: View {
     @ObservedObject var store: Store
     @ViewState var part = Part.cursor
     @ViewState private var naming = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(spacing: 0) {
-            side.frame(width: 264)
-            Divider()
-            VStack(spacing: 0) {
-                HStack(spacing: 10) {
-                    ForEach(Part.allCases) { p in
-                        step(p)
-                        if p.next != nil { Rectangle().fill(.quaternary).frame(height: 2).frame(maxWidth: .infinity) }
+        GeometryReader { g in
+            VStack(spacing: 16) {
+                TryStage(store: store, isLow: g.size.height < 560) { naming = true }
+                HStack(alignment: .top, spacing: 24) {
+                    side.frame(width: 224)
+                    VStack(spacing: 14) {
+                        steps
+                        Group {
+                            switch part {
+                            case .cursor: CursorsView(store: store)
+                            case .effect: EffectsPart(store: store) { BlurView(store: store) }
+                            case .trail: EffectsPart(store: store) { TrailView(store: store) }
+                            case .click: ClickView(store: store)
+                            }
+                        }
+                        .frame(maxHeight: .infinity, alignment: .top)
                     }
                 }
-                .padding(.horizontal, 20).padding(.vertical, 14)
-                Group {
-                    switch part {
-                    case .cursor: CursorsView(store: store)
-                    case .effect: EffectsPart(store: store) { BlurView(store: store) }
-                    case .trail: EffectsPart(store: store) { TrailView(store: store) }
-                    case .click: ClickView(store: store)
-                    case .buddy: BuddyView(store: store)
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
-                Divider()
-                HStack {
-                    if let p = part.previous { Button(L("Vorige")) { part = p } }
-                    Spacer()
-                    let isSaved = store.themes.contains { store.isCurrent($0) }
-                    if let n = part.next {
-                        if !isSaved { Button(L("Bewaar als thema")) { naming = true } }
-                        Button { part = n } label: { Text(L("Volgende") + ": " + n.title) }.buttonStyle(.borderedProminent)
-                    } else {
-                        Button(L("Bewaar als thema")) { naming = true }.buttonStyle(.borderedProminent).disabled(isSaved).help(isSaved ? L("Dit thema is al bewaard.") : "")
-                    }
-                }
-                .controlSize(.large).padding(.horizontal, 20).frame(height: 56)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.horizontal, 20).padding(.top, 16)
         }
         .modifier(SaveTheme(store: store, isPresented: $naming))
     }
 
-    /// What everybody wants to change first, with the result right above it.
+    /// The steps, each with what is chosen there now.
+    private var steps: some View {
+        HStack(spacing: 0) { ForEach(Part.allCases) { step($0) } }
+            .padding(4).background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func step(_ p: Part) -> some View {
+        let on = part == p, choice = choice(p)
+        return Button { part = p } label: {
+            VStack(spacing: 1) {
+                Text("\(p.rawValue + 1)  " + p.title).fontWeight(.semibold).foregroundStyle(on ? Color.accent : .primary)
+                Text(choice).font(.caption).foregroundStyle(.secondary)
+            }
+            .lineLimit(1).padding(.horizontal, 6)
+            .frame(maxWidth: .infinity).frame(height: 42)
+            .background(RoundedRectangle(cornerRadius: 9).fill(on ? AnyShapeStyle(scheme == .dark ? Color(white: 0.24) : .white) : AnyShapeStyle(.clear)).shadow(color: .black.opacity(on ? 0.14 : 0), radius: 2, y: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu { ForEach(pieces(p).filter(store.isUsed)) { q in Button(q == .sound ? L("Geluid weghalen") : L("Weghalen")) { store.remove(q) } } }
+        .accessibilityLabel(L("Stap") + " \(p.rawValue + 1): " + p.title + ", " + choice).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func pieces(_ p: Part) -> [Store.Piece] {
+        switch p {
+        case .cursor: return [.cursor]
+        case .effect: return [.blur]
+        case .trail: return [.trail]
+        case .click: return [.click, .sound]
+        }
+    }
+
+    private func choice(_ p: Part) -> String {
+        let e = store.shownEffects
+        switch p {
+        case .cursor: return store.cursorsEnabled ? CursorRole.allCases.compactMap { store.design(for: $0) }.first.map(store.title) ?? "macOS" : "macOS"
+        case .effect: return e.blur.title
+        case .trail: return (e.trail == .emoji ? e.trailEmoji + " " : "") + e.trail.title
+        case .click:
+            let sound = e.clickSound.isEmpty || !e.enabled ? nil : L("Geluid")
+            let effect = e.click == .none && sound != nil ? nil : (e.click == .emoji ? e.clickEmoji + " " : "") + e.click.title
+            return [effect, sound].compactMap { $0 }.joined(separator: " + ")
+        }
+    }
+
+    /// What everybody wants to change first.
     private var side: some View {
-        let e = store.effects, hidden = !e.enabled
-        var shown = e
-        if hidden { shown.blur = .off; shown.trail = .none; shown.click = .none }
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                EffectPreview(effects: shown, face: store.previewFace, animates: true, pressed: store.pressedFace)
-                    .frame(height: 168)
-                    .background(LinearGradient(colors: [e.trailStart.color.opacity(0.10), e.trailEnd.color.opacity(0.24)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                pieces
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
                 let sizeReason = store.sizeReason, colorReason = store.colorReason
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -317,7 +454,7 @@ struct CustomizeView: View {
                         if store.state.tint != nil { Button(L("Origineel")) { store.clearTint() }.buttonStyle(.link).help(L("Geef de cursor zijn eigen kleuren terug.")) }
                     }
                     Group {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 10) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 10) {
                             ForEach(Array(Tint.choices.enumerated()), id: \.offset) { i, t in swatch(t, i) }
                         }
                         HStack {
@@ -331,46 +468,8 @@ struct CustomizeView: View {
                     .disabled(colorReason != nil).opacity(colorReason == nil ? 1 : 0.4)
                     if let colorReason { Reason(colorReason) }
                 }
-                Button { store.surprise() } label: { Label(L("Verras me"), systemImage: "dice").frame(maxWidth: .infinity) }.controlSize(.large)
             }
-            .padding(20)
-        }
-    }
-
-    /// What the present look is made of. Click one to change it, or take it out.
-    @ViewBuilder private var pieces: some View {
-        let used = Store.Piece.allCases.filter(store.isUsed)
-        VStack(alignment: .leading, spacing: 4) {
-            Text(L("Wat erin zit")).font(.headline).padding(.bottom, 2)
-            if used.isEmpty { Text(L("Nog niets: dit is de gewone macOS-cursor.")).font(.callout).foregroundStyle(.secondary) }
-            ForEach(used) { p in
-                let (symbol, text, target) = describe(p)
-                HStack(spacing: 8) {
-                    Button { part = target } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: symbol).foregroundStyle(Color.accent).frame(width: 20)
-                            Text(text).lineLimit(1)
-                            Spacer(minLength: 0)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).help(L("Aanpassen"))
-                    Button { store.remove(p) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
-                        .buttonStyle(.plain).help(L("Weghalen")).accessibilityLabel(text + ": " + L("Weghalen"))
-                }
-                .frame(height: 24)
-            }
-        }
-    }
-
-    private func describe(_ p: Store.Piece) -> (String, String, Part) {
-        let e = store.effects
-        switch p {
-        case .cursor: return ("cursorarrow", L("Cursor") + ": " + (CursorRole.allCases.compactMap { store.design(for: $0) }.first.map(store.title) ?? ""), .cursor)
-        case .blur: return ("wind", "Motion blur: " + e.blur.title, .effect)
-        case .trail: return ("scribble.variable", L("Trail") + ": " + (e.trail == .emoji ? e.trailEmoji + " " : "") + e.trail.title, .trail)
-        case .click: return ("cursorarrow.click", L("Klik") + ": " + (e.click == .emoji ? e.clickEmoji + " " : "") + e.click.title, .click)
-        case .sound: return ("speaker.wave.2", L("Geluid") + ": " + (e.clickSound.contains(".") ? L("Eigen geluid") : e.clickSound), .click)
+            .padding(.vertical, 6).padding(.bottom, 14).padding(.horizontal, 2)
         }
     }
 
@@ -390,20 +489,98 @@ struct CustomizeView: View {
         }
         .buttonStyle(.plain).accessibilityLabel(L("Kleur") + " \(i + 1)").accessibilityAddTraits(on ? .isSelected : [])
     }
+}
 
-    private func step(_ p: Part) -> some View {
-        let on = part == p
-        return Button { part = p } label: {
-            HStack(spacing: 8) {
-                Text("\(p.rawValue + 1)").font(.callout.bold()).monospacedDigit()
-                    .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                    .frame(width: 26, height: 26)
-                    .background(Circle().fill(on ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.quaternary)))
-                Text(p.title).fontWeight(on ? .semibold : .regular).fixedSize()
+/// A place to try the cursor. It moves by itself until the mouse comes in; then the real one takes over.
+struct TryStage: View {
+    @ObservedObject var store: Store
+    let isLow: Bool
+    let save: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    @ViewState var ground: Ground?
+    @ViewState private var hovering = false
+    @ViewState private var dot: CGPoint?
+    @ViewState private var wallpaper: CGImage?
+    @ViewState private var isMissing = false
+
+    enum Ground: CaseIterable, Identifiable {
+        case light, dark, busy
+        var id: Self { self }
+        var title: String { self == .light ? L("Lichte achtergrond") : self == .dark ? L("Donkere achtergrond") : L("Je eigen bureaublad") }
+    }
+
+    var body: some View {
+        let ground = ground ?? (scheme == .dark ? .dark : .light), isSaved = store.themes.contains { store.isCurrent($0) }
+        // Without effects of its own the real mouse shows less than the example, so the example stays.
+        let live = hovering && store.effectsBlocker == nil && store.cursorBlocker == nil
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                if !isLow { Text(store.themes.first { store.isCurrent($0) }.map { L("Thema") + ": " + store.title($0) } ?? L("Jouw mix, nog niet bewaard")).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
+                Text(L("Probeer het hier")).font(isLow ? .title3.bold() : .title.bold())
+                if !isLow { Text(L("Beweeg, klik en sleep. De stip laat zien waar je klikt.")).foregroundStyle(.secondary).lineLimit(1) }
+                HStack(spacing: 10) {
+                    Button(L("Bewaar als thema"), action: save).buttonStyle(.borderedProminent).disabled(isSaved).help(isSaved ? L("Dit thema is al bewaard.") : "")
+                    Button { store.surprise() } label: { Label(L("Verras me"), systemImage: "dice") }
+                }
+                .controlSize(isLow ? .regular : .large).fixedSize().padding(.top, isLow ? 4 : 10)
             }
-            .frame(height: 32).contentShape(Rectangle())
+            .layoutPriority(1)
+            EffectPreview(effects: store.shownEffects, face: store.previewFace, animates: !live, pressed: store.pressedFace)
+                .frame(maxWidth: 320).frame(maxWidth: .infinity, alignment: .trailing).opacity(live ? 0 : 1)
+            VStack(spacing: 4) { ForEach(Ground.allCases) { choice($0, ground == $0) } }
+                .padding(4).background(.regularMaterial, in: Capsule()).padding(.horizontal, 14)
         }
-        .buttonStyle(.plain).accessibilityLabel(L("Stap") + " \(p.rawValue + 1): " + p.title).accessibilityAddTraits(on ? .isSelected : [])
+        .padding(.leading, 22).frame(height: isLow ? 104 : 150)
+        .background(alignment: .topLeading) {
+            ZStack(alignment: .topLeading) {
+                backdrop(ground)
+                if let dot { Circle().fill(.red).overlay(Circle().strokeBorder(.white, lineWidth: 1)).frame(width: 7, height: 7).position(dot).allowsHitTesting(false).accessibilityHidden(true) }
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { dot = $0.location })
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .environment(\.colorScheme, ground == .dark ? .dark : ground == .light ? .light : scheme)
+        .task(id: ground) { if ground == .busy { wallpaper = await Wallpaper.load(); isMissing = wallpaper == nil } }
+        .onHover { hovering = $0; if !$0 { dot = nil } }
+    }
+
+    @ViewBuilder private func backdrop(_ g: Ground) -> some View {
+        switch g {
+        case .light: ZStack { Color.white; StageColors(effects: store.effects) }
+        case .dark: ZStack { Color(white: 0.1); StageColors(effects: store.effects) }
+        case .busy:
+            if let wallpaper {
+                let haze = scheme == .dark ? Color.black : .white
+                Image(decorative: wallpaper, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+                    .overlay(LinearGradient(colors: [haze.opacity(0.8), haze.opacity(0.6), haze.opacity(0)], startPoint: .leading, endPoint: UnitPoint(x: 0.6, y: 0.5)))
+            } else if isMissing { pattern } else { Color(nsColor: .windowBackgroundColor); StageColors(effects: store.effects) }
+        }
+    }
+
+    /// For when the wallpaper cannot be read.
+    private var pattern: some View {
+            // Stripes and spots in many tones, like a photo or a full page. Calm under the text.
+            Canvas { c, size in
+                c.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [Color(red: 0.62, green: 0.78, blue: 0.95), Color(red: 0.98, green: 0.8, blue: 0.62)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
+                var random = SeededRandom()
+                for i in 0..<46 {
+                    let d = Double.random(in: 14...70, using: &random), x = Double.random(in: 0...1, using: &random) * size.width, y = Double.random(in: 0...1, using: &random) * size.height
+                    c.fill(i % 3 == 0 ? Path(CGRect(x: x, y: y, width: d * 1.6, height: d * 0.3)) : Path(ellipseIn: CGRect(x: x - d / 2, y: y - d / 2, width: d, height: d)),
+                           with: .color(Color(hue: Double.random(in: 0...1, using: &random), saturation: 0.6, brightness: i % 4 == 0 ? 0.25 : 0.95).opacity(0.6)))
+                }
+                c.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [.white.opacity(0.9), .white.opacity(0.85), .white.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: size.width * 0.72, y: 0)))
+            }
+    }
+
+    private func choice(_ g: Ground, _ on: Bool) -> some View {
+        Button { ground = g } label: {
+            Circle().fill(g == .light ? AnyShapeStyle(.white) : g == .dark ? AnyShapeStyle(Color(white: 0.12)) : AnyShapeStyle(AngularGradient(colors: [.orange, .pink, .blue, .green, .orange], center: .center)))
+                .overlay(Circle().strokeBorder(.gray.opacity(0.4), lineWidth: 0.5))
+                .frame(width: 18, height: 18).padding(3).overlay(Circle().strokeBorder(on ? Color.accent : .clear, lineWidth: 2)).contentShape(Circle())
+        }
+        .buttonStyle(.plain).help(g.title).accessibilityLabel(g.title).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -414,10 +591,11 @@ struct CursorsView: View {
     @ViewState private var role = CursorRole.arrow
     @ViewState private var making: Making?
     @ViewState private var importing = false
+    @ViewState private var showsAnimation = false
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: 18) {
                 HStack {
                     Picker(L("Cursor voor"), selection: $role) { ForEach(CursorRole.allCases) { Text($0.title).tag($0) } }
                         .pickerStyle(.segmented).labelsHidden().fixedSize()
@@ -428,30 +606,34 @@ struct CursorsView: View {
                         .help(store.design(for: .arrow) == nil ? L("Kies eerst een eigen pijl.") : L("Gebruik je pijl ook waar macOS een andere cursor zou tonen, zoals bij links, tekst en vensterranden."))
                 }
                 if let b = store.cursorBlocker { BlockerRow(blocker: b) }
-                HStack(spacing: 10) {
-                    MakeButton(title: "Emoji", symbol: "face.smiling") { making = Making() }
-                    MakeButton(title: L("Foto of GIF"), symbol: "photo") { importing = true }
-                    MakeButton(title: L("Vorm"), symbol: "square.on.circle") {
-                        making = Making(design: .shape(L("Mijn vorm"), role == .hand ? .hand : role == .text ? .beam : .arrow, 0x7C5CFF, 0x21D4FD, role: role))
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(L("Maak je eigen cursor")).font(.headline).accessibilityAddTraits(.isHeader)
+                        Text(L("of sleep een foto of Windows-cursor hierheen")).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    MakeButton(title: "Pixel art", symbol: "squareshape.split.3x3") {
-                        making = Making(design: CursorDesign(name: L("Mijn cursor"), source: .pixels(PixelArt()), hotspot: .zero, role: role))
+                    .help(L("Elke maat foto of GIF werkt: Curviko maakt hem passend. Het mooist is vierkant, vanaf 256 × 256 pixels. Je kunt bestanden, ook Windows-cursors (.cur en .ani), hierheen slepen."))
+                    HStack(spacing: 10) {
+                        MakeButton(title: "Emoji", symbol: "face.smiling") { making = Making() }
+                        MakeButton(title: L("Foto of GIF"), symbol: "photo") { importing = true }
+                        MakeButton(title: L("Vorm"), symbol: "square.on.circle") {
+                            making = Making(design: .shape(L("Mijn vorm"), role == .hand ? .hand : role == .text ? .beam : .arrow, 0x7C5CFF, 0x21D4FD, role: role))
+                        }
+                        MakeButton(title: "Pixel art", symbol: "squareshape.split.3x3") {
+                            making = Making(design: CursorDesign(name: L("Mijn cursor"), source: .pixels(PixelArt()), hotspot: .zero, role: role))
+                        }
                     }
                 }
-                Text(L("Elke maat foto of GIF werkt: Curviko maakt hem passend. Het mooist is vierkant, vanaf 256 × 256 pixels. Je kunt bestanden, ook Windows-cursors (.cur en .ani), hierheen slepen."))
-                    .multilineTextAlignment(.center)
-                    .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity)
                 if store.state.cursorsEnabled, let d = store.design(for: role) { animation(d) }
                 let all = store.designs(for: role), own = all.filter(store.isOwn), ready = all.filter { !store.isOwn($0) }
-                list(nil) {
+                list(L("Klaar om te gebruiken")) {
                     CursorCard(title: store.standIn(for: role) == nil ? "macOS" : L("Zelfde als pijl"), face: store.face(role, Store.tinted(store.standIn(for: role), store.state.tint)), selected: store.design(for: role) == nil, edit: nil) { store.assign(nil, to: role) }
                     ForEach(own) { card($0) }
+                    ForEach(ready.filter { Catalog.isLoose($0) && !$0.isPixels }) { card($0) }
                 }
-                list(L("Vormen")) { ForEach(ready.filter { Catalog.isLoose($0) && !$0.isPixels }) { card($0) } }
                 if role == .arrow { list("Pixel art") { ForEach(ready.filter { Catalog.isLoose($0) && $0.isPixels }) { card($0) } } }
                 list(L("Uit thema's")) { ForEach(ready.filter { !Catalog.isLoose($0) }) { card($0) } }
             }
-            .padding(.horizontal, 20).padding(.bottom, 20)
+            .padding(.bottom, 20)
         }
         .dropDestination(for: URL.self) { urls, _ in add(urls) }
         .fileImporter(isPresented: $importing, allowedContentTypes: UTType.pictures,
@@ -461,9 +643,9 @@ struct CursorsView: View {
         .sheet(item: $making) { m in MakerView(store: store, role: role, design: m.design, part: m.part) { making = nil } }
     }
 
-    private func list<C: View>(_ title: String?, @ViewBuilder _ cards: () -> C) -> some View {
+    private func list<C: View>(_ title: String, @ViewBuilder _ cards: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let title { Text(title).font(.headline).accessibilityAddTraits(.isHeader) }
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 12, content: cards)
         }
     }
@@ -486,7 +668,7 @@ struct CursorsView: View {
     private func animation(_ d: CursorDesign) -> some View {
         let tinted = Store.tinted(d, store.state.tint) ?? d, isCentered = hypot(d.hotspot.x - 0.5, d.hotspot.y - 0.5) < 0.1
         var isSticker: Bool { if case .sticker = d.source { return true } else { return false } }
-        return Panel(title: L("Animatie")) {
+        return Panel(title: L("Animatie"), isOpen: $showsAnimation) {
             PlayControls(source: d.source, canSpin: isSticker || isCentered, play: Binding(get: { d.play ?? Playback() }, set: { new in store.adjust(d, for: role) { $0.play = new == Playback() ? nil : new } }))
             Divider()
             HStack(spacing: 12) {
@@ -537,11 +719,13 @@ private struct MakeButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: symbol).font(.title3).foregroundStyle(Color.accent)
-                Text(title).lineLimit(1).fixedSize()
+                Image(systemName: symbol)
+                Text(title).fontWeight(.medium).lineLimit(1).fixedSize()
             }
-            .frame(maxWidth: .infinity).frame(height: 48)
-            .modifier(Card(selected: false, hovering: hovering))
+            .foregroundStyle(Color.accent)
+            .frame(maxWidth: .infinity).frame(height: 40)
+            .background(Color.accent.opacity(hovering ? 0.2 : 0.12), in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain).onHover { hovering = $0 }
     }
@@ -559,7 +743,7 @@ private struct CursorCard: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 FaceView(face: face, side: 48)
-                Text(title).font(.callout).lineLimit(1)
+                Text(title).font(.callout.weight(selected ? .semibold : .regular)).foregroundStyle(selected ? Color.accent : .primary).lineLimit(1)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 8)
             .modifier(Card(selected: selected, hovering: hovering))
@@ -598,7 +782,7 @@ private struct EffectsPart<Above: View, Content: View>: View {
                 if let b = store.effectsBlocker { BlockerRow(blocker: b) }
                 VStack(spacing: 16) { content }.disabled(store.effectsBlocker != nil).opacity(store.effectsBlocker == nil ? 1 : 0.5)
             }
-            .padding(.horizontal, 20).padding(.bottom, 20)
+            .padding(.bottom, 20)
         }
     }
 }
@@ -606,11 +790,31 @@ private struct EffectsPart<Above: View, Content: View>: View {
 /// A titled box with settings.
 struct Panel<Content: View>: View {
     let title: String
+    /// With this, the box opens and closes with a click on its title.
+    var isOpen: Binding<Bool>?
+    /// With this, a button tells what a picture for this effect needs.
+    var info: EffectArt.Place?
     @ViewBuilder let content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline)
-            content
+            if let isOpen {
+                Button { isOpen.wrappedValue.toggle() } label: {
+                    HStack {
+                        Text(title).font(.headline)
+                        Spacer()
+                        Image(systemName: "chevron.right").rotationEffect(.degrees(isOpen.wrappedValue ? 90 : 0)).foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityValue(isOpen.wrappedValue ? L("open") : L("dicht"))
+            } else {
+                HStack {
+                    Text(title).font(.headline)
+                    Spacer()
+                    if let info { ArtInfoButton(place: info) }
+                }
+            }
+            if isOpen?.wrappedValue ?? true { content }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16).modifier(Card(selected: false, hovering: false))
@@ -630,8 +834,8 @@ struct SettingRow<Content: View>: View {
     func color(_ key: WritableKeyPath<EffectSettings, RGBA>) -> Binding<Color> {
         Binding(get: { self.effects[keyPath: key].color }, set: { self.effects[keyPath: key] = RGBA($0) })
     }
-    func slider(_ title: String, _ key: WritableKeyPath<EffectSettings, Double>, _ range: ClosedRange<Double>) -> some View {
-        SettingRow(title: title) { Slider(value: bind(key), in: range) { Text(title) }.frame(width: 240) }
+    func slider(_ title: String, _ key: WritableKeyPath<EffectSettings, Double>, _ range: ClosedRange<Double>, _ unit: DetailUnit) -> some View {
+        DetailSlider(title: title, value: bind(key), range: range, unit: unit)
     }
 }
 
@@ -639,46 +843,84 @@ private let tileColumns = Array(repeating: GridItem(.flexible(), spacing: 10), c
 
 struct BlurView: View {
     @ObservedObject var store: Store
+    @ViewState private var importing = false
 
     var body: some View {
         let e = store.effects, face = store.tileFace
-        Panel(title: "Motion blur") {
+        Panel(title: "Motion blur", info: .blur) {
             Text(L("Vervaagt je cursor bij snelle bewegingen, zoals in een film.")).foregroundStyle(.secondary)
-            LazyVGrid(columns: Array(tileColumns.prefix(2)), spacing: 10) {
+            LazyVGrid(columns: tileColumns, spacing: 10) {
                 ForEach(BlurLevel.allCases) { level in
-                    EffectTile(title: level.title, effects: changed(e) { $0.blur = level; $0.trail = .none; $0.click = .none }, face: face,
-                               selected: e.blur == level) { store.effects.blur = level }
+                    let look = changed(e.only(.blur)) { if level == .custom { $0.tuneBlur(); $0.blurImage = "" } else { $0.blur = level } }
+                    EffectTile(title: level.title, effects: look, face: face, selected: e.blur == level && e.art(.blur) == nil) {
+                        store.effects = changed(e) { if level == .custom { $0.tuneBlur(); $0.blurImage = "" } else { $0.blur = level } }
+                    }
+                }
+                ArtTiles(store: store, place: .blur, face: face) { importing = true }
+            }
+            ArtReport(store: store, place: .blur)
+        }
+        .modifier(TakesArt(store: store, place: .blur, isChoosing: $importing))
+        if e.blur != .off {
+            Details(store: store, place: .blur) {
+                if e.blur != .custom { Text(L("Verschuif iets, dan maak je er je eigen versie van.")).font(.callout).foregroundStyle(.secondary) }
+                slider(L("Lengte"), \.blurTime, 0.01...0.3, .milliseconds, preset: e.blur.shutter, help: L("Hoeveel van de beweging je terugziet."))
+                slider(L("Sterkte"), \.blurStrength, 0.05...1, .percent, preset: e.blur.opacity, help: L("Hoe duidelijk de waas is."))
+                slider(L("Ruimte ertussen"), \.blurGap, 1...40, .points, preset: 2.5, help: L("Klein is een zachte waas, groot zijn losse plaatjes."))
+                slider(L("Grootte aan het eind"), \.blurTail, 0...2, .percent, preset: 1, help: L("Laat de waas smaller of juist breder worden."))
+                slider(L("Begint bij snelheid"), \.blurFrom, 0...2000, .speed, preset: 250, help: L("Hoger: alleen bij snelle bewegingen."))
+                if e.art(.blur) != nil { store.slider(L("Grootte van het plaatje"), \.blurImageSize, 0.3...4, .percent) }
+                SettingRow(title: L("Eén kleur")) {
+                    if e.blur == .custom, e.blurTinted { ColorPicker(L("Kleur"), selection: store.color(\.blurColor), supportsOpacity: false) }
+                    Toggle(L("Eén kleur"), isOn: Binding(get: { e.blur == .custom && e.blurTinted }, set: { on in store.effects = changed(e) { $0.tuneBlur(); $0.blurTinted = on } })).toggleStyle(.switch).controlSize(.small)
                 }
             }
         }
+    }
+
+    /// Shows the value of a ready-made blur too. Moving it makes the blur your own.
+    private func slider(_ title: String, _ key: WritableKeyPath<EffectSettings, Double>, _ range: ClosedRange<Double>, _ unit: DetailUnit, preset: Double, help: String) -> some View {
+        DetailSlider(title: title, value: Binding(get: { store.effects.blur == .custom ? store.effects[keyPath: key] : preset }, set: { new in store.effects = changed(store.effects) { $0.tuneBlur(); $0[keyPath: key] = new } }), range: range, unit: unit).help(help)
     }
 }
 
 struct TrailView: View {
     @ObservedObject var store: Store
+    @ViewState private var importing = false
 
     var body: some View {
-        let e = store.effects, face = store.tileFace
-        VStack(spacing: 16) {
-            Panel(title: "Trail") {
-                LazyVGrid(columns: tileColumns, spacing: 10) {
-                    ForEach(TrailStyle.allCases) { style in
-                        EffectTile(title: style.title, effects: changed(e) { $0.trail = style; $0.blur = .off; $0.click = .none }, face: face,
-                                   selected: e.trail == style) { store.effects.trail = style }
-                    }
+        let e = store.effects, face = store.tileFace, loose = [.comet, .sparkles, .stars, .bubbles, .emoji, .image].contains(e.trail)
+        Panel(title: "Trail", info: .trail) {
+            LazyVGrid(columns: tileColumns, spacing: 10) {
+                ForEach(TrailStyle.drawn) { style in
+                    EffectTile(title: style.title, effects: changed(e) { $0.trail = style; $0.blur = .off; $0.click = .none }, face: face,
+                               selected: e.trail == style) { store.effects.trail = style }
                 }
-                if e.trail == .emoji { EmojiRow(choices: Store.trailEmoji, selection: store.bind(\.trailEmoji)) }
-                if e.trail != .none {
-                    store.slider(L("Lengte"), \.trailLife, 0.1...1.2)
-                    if e.trail != .ghosts { store.slider(e.trail == .emoji ? L("Grootte") : L("Dikte"), \.trailWidth, 2...36) }
-                    store.slider(L("Zichtbaarheid"), \.trailOpacity, 0.1...1)
-                    if e.trail != .ghosts && e.trail != .emoji {
-                        SettingRow(title: L("Regenboog")) { Toggle(L("Regenboog"), isOn: store.bind(\.rainbow)).toggleStyle(.switch).controlSize(.small) }
-                        if !e.rainbow {
-                            SettingRow(title: L("Eigen trailkleuren")) {
-                                ColorPicker(L("Beginkleur"), selection: store.color(\.trailStart), supportsOpacity: false)
-                                ColorPicker(L("Eindkleur"), selection: store.color(\.trailEnd), supportsOpacity: false)
-                            }
+                ArtTiles(store: store, place: .trail, face: face) { importing = true }
+            }
+            if e.trail == .emoji { EmojiRow(choices: Store.trailEmoji, selection: store.bind(\.trailEmoji)) }
+            ArtReport(store: store, place: .trail)
+        }
+        .modifier(TakesArt(store: store, place: .trail, isChoosing: $importing))
+        if e.trail != .none {
+            Details(store: store, place: .trail) {
+                store.slider(L("Lengte"), \.trailLife, 0.1...2, .milliseconds)
+                if e.trail != .ghosts { store.slider(e.trail == .emoji || e.trail == .image ? L("Grootte") : L("Dikte"), \.trailWidth, 2...48, .points) }
+                store.slider(L("Zichtbaarheid"), \.trailOpacity, 0.1...1, .percent)
+                if ![.ghosts, .bubbles].contains(e.trail) { store.slider(L("Wordt kleiner"), \.trailTaper, 0...1.4, .percent) }
+                if e.trail != .line { store.slider(L("Ruimte ertussen"), \.trailGap, 0.3...5, .percent) }
+                if loose { store.slider(L("Zwalkt opzij"), \.trailSpread, 0...4, .percent) }
+                if loose { store.slider(L("Valt of stijgt"), \.trailFall, -400...400, .signed) }
+                if e.trail == .image {
+                    SettingRow(title: L("Wijst met de muis mee")) { Toggle(L("Wijst met de muis mee"), isOn: store.bind(\.trailAims)).toggleStyle(.switch).controlSize(.small) }
+                }
+                if e.trail == .emoji || (e.trail == .image && !e.trailAims) { store.slider(L("Scheef gezet"), \.trailTurn, 0...4, .percent) }
+                if ![.ghosts, .emoji, .image].contains(e.trail) {
+                    SettingRow(title: L("Regenboog")) { Toggle(L("Regenboog"), isOn: store.bind(\.rainbow)).toggleStyle(.switch).controlSize(.small) }
+                    if !e.rainbow {
+                        SettingRow(title: L("Eigen trailkleuren")) {
+                            ColorPicker(L("Beginkleur"), selection: store.color(\.trailStart), supportsOpacity: false)
+                            ColorPicker(L("Eindkleur"), selection: store.color(\.trailEnd), supportsOpacity: false)
                         }
                     }
                 }
@@ -687,9 +929,53 @@ struct TrailView: View {
     }
 }
 
+/// All sliders of one effect, with a way back.
+private struct Details<Content: View>: View {
+    @ObservedObject var store: Store
+    let place: EffectArt.Place
+    @ViewBuilder let content: Content
+    var body: some View {
+        Panel(title: L("Details")) {
+            content
+            HStack { Spacer(); Button(L("Standaardwaarden")) { store.resetDetails(place) }.controlSize(.small).disabled(place == .blur && store.effects.blur != .custom) }
+        }
+    }
+}
+
+/// How the value next to a slider is written.
+enum DetailUnit {
+    case percent, points, milliseconds, speed, count, signed, turns
+    @MainActor func text(_ v: Double) -> String {
+        switch self {
+        case .percent: return "\(Int((v * 100).rounded()))%"
+        case .points: return "\(Int(v.rounded())) pt"
+        case .milliseconds: return v < 1 ? "\(Int((v * 1000).rounded())) ms" : String(format: "%.1f s", v)
+        case .speed: return "\(Int(v.rounded())) pt/s"
+        case .count: return "\(Int(v.rounded()))"
+        case .signed: return v.rounded() == 0 ? "0" : String(format: "%+.0f", v)
+        case .turns: return String(format: abs(v) < 0.05 ? "0×" : "%+.1f×", v)
+        }
+    }
+}
+
+struct DetailSlider: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let unit: DetailUnit
+    var body: some View {
+        SettingRow(title: title) {
+            Slider(value: $value, in: range) { Text(title) }.frame(width: 200)
+            Text(unit.text(value)).font(.callout).foregroundStyle(.secondary).monospacedDigit().frame(width: 66, alignment: .trailing)
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
 struct ClickView: View {
     @ObservedObject var store: Store
     @ViewState private var editing: CursorDesign?
+    @ViewState private var importing = false
 
     var body: some View {
         let e = store.effects, face = store.tileFace, arrow = store.design(for: .arrow), blocked = store.cursorBlocker
@@ -718,22 +1004,31 @@ struct ClickView: View {
                 }
             }
         }) {
-            Panel(title: L("Effect bij het klikken")) {
+            Panel(title: L("Effect bij het klikken"), info: .click) {
                 LazyVGrid(columns: tileColumns, spacing: 10) {
-                    ForEach(ClickStyle.allCases) { style in
+                    ForEach(ClickStyle.drawn) { style in
                         EffectTile(title: style.title, effects: changed(e) { $0.click = style; $0.blur = .off; $0.trail = .none }, face: face,
                                    selected: e.click == style) { store.effects.click = style }
                     }
+                    ArtTiles(store: store, place: .click, face: face) { importing = true }
                 }
                 if e.click == .emoji { EmojiRow(choices: Store.clickEmoji, selection: store.bind(\.clickEmoji)) }
-                if e.click != .none {
-                    store.slider(L("Grootte"), \.clickSize, 0.5...2.5)
-                    store.slider(L("Duur"), \.clickLife, 0.5...2.5)
-                    store.slider(L("Zichtbaarheid"), \.clickOpacity, 0.1...1)
-                    if [.ring, .echo, .square, .rays].contains(e.click) { store.slider(L("Dikte"), \.clickWidth, 1...10) }
-                    if [.burst, .rays, .confetti].contains(e.click) { store.slider(L("Aantal"), \.clickCount, 4...24) }
-                    if e.click == .emoji { store.slider(L("Aantal"), \.clickEmojiCount, 1...8) }
-                    if e.click != .emoji {
+                ArtReport(store: store, place: .click)
+            }
+            .modifier(TakesArt(store: store, place: .click, isChoosing: $importing))
+            if e.click != .none {
+                let isPicture = e.click == .emoji || e.click == .image, flies = [.burst, .rays, .confetti, .emoji].contains(e.click) || (e.click == .image && e.clickEmojiCount >= 1.5)
+                Details(store: store, place: .click) {
+                    store.slider(L("Grootte"), \.clickSize, 0.3...4, .percent)
+                    store.slider(L("Duur"), \.clickLife, 0.3...4, .percent)
+                    store.slider(L("Zichtbaarheid"), \.clickOpacity, 0.1...1, .percent)
+                    if [.ring, .echo, .square, .rays].contains(e.click) { store.slider(L("Dikte"), \.clickWidth, 1...14, .points) }
+                    if [.burst, .rays, .confetti].contains(e.click) { store.slider(L("Aantal"), \.clickCount, 3...30, .count) }
+                    if isPicture { store.slider(L("Aantal"), \.clickEmojiCount, 1...10, .count) }
+                    if flies { store.slider(L("Vliegt hoe ver"), \.clickSpread, 0...3, .percent) }
+                    if isPicture || flies { store.slider(L("Valt of stijgt"), \.clickFall, -300...300, .signed) }
+                    if isPicture || e.click == .burst || e.click == .rays { store.slider(L("Draait rond"), \.clickSpin, -2...2, .turns) }
+                    if !isPicture {
                         SettingRow(title: L("Elke klik een andere kleur")) { Toggle(L("Elke klik een andere kleur"), isOn: store.bind(\.clickRainbow)).toggleStyle(.switch).controlSize(.small) }
                         if !e.clickRainbow {
                             SettingRow(title: L("Eigen klikkleur")) { ColorPicker(L("Klikkleur"), selection: store.color(\.clickColor), supportsOpacity: false) }
@@ -823,7 +1118,7 @@ private struct EmojiRow: View {
     }
 }
 
-private struct EffectTile: View {
+struct EffectTile: View {
     let title: String
     let effects: EffectSettings
     let face: CursorFace?
@@ -836,7 +1131,7 @@ private struct EffectTile: View {
             VStack(spacing: 4) {
                 // The big preview already shows the chosen one, so a tile only moves under the mouse.
                 EffectPreview(effects: effects, face: face, animates: hovering).frame(height: 72)
-                Text(title).font(.callout).lineLimit(1).padding(.bottom, 8)
+                Text(title).font(.callout.weight(selected ? .semibold : .regular)).foregroundStyle(selected ? Color.accent : .primary).lineLimit(1).padding(.bottom, 8)
             }
             .frame(maxWidth: .infinity)
             .modifier(Card(selected: selected, hovering: hovering))

@@ -1,0 +1,4 @@
+import AppKit
+typealias Copy = @convention(c) (Int32, UnsafePointer<CChar>, UnsafeMutablePointer<CGSize>, UnsafeMutablePointer<CGPoint>, UnsafeMutablePointer<UInt>, UnsafeMutablePointer<CGFloat>, UnsafeMutablePointer<Unmanaged<CFArray>?>) -> Int32
+let L = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW), cid = unsafeBitCast(dlsym(L, "SLSMainConnectionID")!, to: (@convention(c) () -> Int32).self)(), copy = unsafeBitCast(dlsym(L, "SLSCopyRegisteredCursorImages")!, to: Copy.self)
+print(["com.apple.coregraphics.ArrowS", "com.apple.coregraphics.IBeamS", "com.apple.cursor.13", "com.apple.cursor.28"].map { n in var s = CGSize.zero, h = CGPoint.zero, f: UInt = 0, d: CGFloat = 0, a: Unmanaged<CFArray>?; let r = copy(cid, n, &s, &h, &f, &d, &a); return r == 0 ? "\(n.split(separator: ".").last!) \(Int(s.width))x\(Int(s.height))" : "\(n) -" }.joined(separator: ", "))

@@ -9,7 +9,7 @@ struct ToolsView: View {
         Form {
             Section(L("Nu gebruiken")) {
                 row(.find, L("Een cirkel sluit zich om je cursor, zodat je hem meteen ziet.")) {
-                    ColorPicker(L("Kleur"), selection: color(\.findColor), supportsOpacity: false).fixedSize()
+                    ColorPicker(L("Kleur"), selection: color(\.findColor), supportsOpacity: false).labelsHidden().fixedSize()
                     Button(L("Probeer")) { store.onFind() }
                 }
                 toggle(.spotlight, L("Maakt het scherm donker, behalve rond je cursor."), isOn: Binding(get: { store.spotlight }, set: { store.spotlight = $0 }))

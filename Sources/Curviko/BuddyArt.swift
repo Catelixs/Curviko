@@ -51,7 +51,7 @@ enum BuddyKind: String, Codable, CaseIterable, Identifiable {
         case .beetle: return L("Kever")
         case .spider: return L("Spin")
         case .sparkcat: return L("Vonkkat")
-        case .firefox: return L("Vuurvos")
+        case .firefox: return L("Rode vos")
         case .penguin: return L("Pinguïn")
         case .starbear: return L("Sterrenbeer")
         case .sprout: return L("Spruitje")
@@ -72,6 +72,8 @@ enum BuddyKind: String, Codable, CaseIterable, Identifiable {
         default: return (RGBA(0x7C5CFF), RGBA(0x21D4FD))
         }
     }
+    /// Goes through the air instead of over the ground.
+    var flies: Bool { [.ghost, .ship, .butterfly].contains(self) }
     /// How far it leans into the direction it flies.
     var tilt: Double { self == .ship ? 0.9 : self == .ghost ? 0.3 : 0 }
 }
