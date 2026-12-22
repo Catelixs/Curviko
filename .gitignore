@@ -2,3 +2,5 @@
 .build/
 dist/
 *.app/
+build.noindex/
+dist.noindex/

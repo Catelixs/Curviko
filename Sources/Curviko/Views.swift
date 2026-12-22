@@ -44,12 +44,14 @@ struct ContentView: View {
     @ObservedObject var store: Store
     @ViewState var page = Page.themes
     var part = Part.cursor
+    @ObservedObject private var tour = Tour.shared
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
                 // Room for the window buttons on the left; the pictures go first when it gets tight.
-                ViewThatFits(in: .horizontal) { tabs(icons: true); tabs(icons: false) }.padding(.horizontal, 64)
+                ViewThatFits(in: .horizontal) { tabs(icons: true); tabs(icons: false) }.padding(.horizontal, 64).tourSpot(.tabs)
                 HStack {
                     Spacer()
                     Button { store.undo() } label: { Image(systemName: "arrow.uturn.backward").font(.title3) }
@@ -59,15 +61,23 @@ struct ContentView: View {
             }
             .padding(.horizontal, 20).frame(height: 52)
             Divider()
-            switch page {
-            case .themes: ThemesView(store: store) { page = .customize }
-            case .customize: CustomizeView(store: store, part: part)
-            case .buddies: BuddyView(store: store)
-            case .tools: ToolsView(store: store)
-            case .automatic: AutomationView(store: store)
-            case .settings: SettingsView(store: store)
+            Group {
+                switch page {
+                case .themes: ThemesView(store: store) { page = .customize }
+                case .customize: CustomizeView(store: store, part: part)
+                case .buddies: BuddyView(store: store)
+                case .tools: ToolsView(store: store)
+                case .automatic: AutomationView(store: store)
+                case .settings: SettingsView(store: store)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).tourSpot(.page)
         }
+        .accessibilityHidden(tour.step != nil)
+        .overlayPreferenceValue(TourSpots.self) { TourView(spots: $0) }
+        .background(ThemeBackground(style: UIStyle(store.prefs, dark: scheme == .dark)))
+        .onChange(of: tour.page) { _, new in if let new { page = new; tour.page = nil } }
+        .onAppear { if let new = tour.page { page = new; tour.page = nil } }
         // A new language reaches every text this way.
         .id(store.prefs.language)
         .tint(Color.accent)
@@ -1152,8 +1162,8 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section(L("Uiterlijk")) {
-                Picker(L("Taal"), selection: pref(\.language)) { ForEach(Language.allCases) { Text($0.title).tag($0) } }
+            Section {
+                AppStylePicker(store: store)
                 Picker(L("Weergave"), selection: pref(\.mode)) { ForEach(Preferences.Mode.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented)
                 LabeledContent(L("Accentkleur")) {
                     HStack(spacing: 6) {
@@ -1161,8 +1171,11 @@ struct SettingsView: View {
                         ForEach(Array(Preferences.accents.enumerated()), id: \.offset) { i, c in accent(c, i + 1) }
                     }
                 }
-            }
+                Picker(L("Effect"), selection: pref(\.uiEffect)) { ForEach(UIEffect.allCases) { Text($0.title).tag($0) } }
+            } header: { Text(L("Stijl van de app")) } footer: { Text(L("Alleen dit venster verandert, je cursors en effecten niet.")) }
             Section(L("Algemeen")) {
+                Picker(L("Taal"), selection: pref(\.language)) { ForEach(Language.allCases) { Text($0.title).tag($0) } }
+                LabeledContent(L("Hoe werkt Curviko?")) { Button(L("Leid me rond")) { Tour.shared.start() } }
                 Toggle(L("Openen bij inloggen"), isOn: Binding(get: { store.launchAtLogin }, set: { store.launchAtLogin = $0 }))
                 Toggle(L("Toon dit venster bij het starten"), isOn: pref(\.windowAtLaunch))
                 Toggle(isOn: pref(\.menuIcon)) {
@@ -1262,6 +1275,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        // The theme of the window shows around the groups.
+        .scrollContentBackground(store.prefs.uiTheme == .standard ? .automatic : .hidden)
         .frame(maxWidth: 640)
         .alert(L("Alles terug naar het begin?"), isPresented: $resetting) {
             Button(L("Verwijder alles"), role: .destructive) { store.reset() }
@@ -1279,13 +1294,14 @@ struct SettingsView: View {
 
     private func accent(_ c: RGBA?, _ i: Int) -> some View {
         let on = store.prefs.accent == c
+        let auto = store.prefs.uiTheme == .standard ? L("Zelfde als macOS") : L("Kleur van het thema")
         return Button { store.prefs.accent = c } label: {
-            Circle().fill(c.map { AnyShapeStyle($0.color) } ?? AnyShapeStyle(AngularGradient(colors: [.blue, .purple, .red, .orange, .green, .blue], center: .center)))
+            Circle().fill(c.map { AnyShapeStyle($0.color) } ?? (store.prefs.uiTheme == .standard ? AnyShapeStyle(AngularGradient(colors: [.blue, .purple, .red, .orange, .green, .blue], center: .center)) : AnyShapeStyle(UIStyle.accent(Preferences(theme: store.prefs.uiTheme)))))
                 .frame(width: 18, height: 18).padding(3)
                 .overlay(Circle().strokeBorder(on ? Color.primary : .clear, lineWidth: 2)).contentShape(Circle())
         }
-        .buttonStyle(.plain).help(c == nil ? L("Zelfde als macOS") : "")
-        .accessibilityLabel(c == nil ? L("Zelfde als macOS") : L("Kleur") + " \(i)").accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(.plain).help(c == nil ? auto : "")
+        .accessibilityLabel(c == nil ? auto : L("Kleur") + " \(i)").accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func export() {

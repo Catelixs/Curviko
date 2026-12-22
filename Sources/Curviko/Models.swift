@@ -353,7 +353,10 @@ struct Preferences: Codable, Equatable {
     }
     var language = Language.english
     var mode = Mode.system
-    /// Nil follows the accent color of macOS.
+    /// How the window itself looks; the cursors do not change along.
+    var uiTheme = UITheme.standard
+    var uiEffect = UIEffect.theme
+    /// Nil follows the theme, and with the standard theme the accent color of macOS.
     var accent: RGBA?
     var menuIcon = true
     var windowAtLaunch = false

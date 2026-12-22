@@ -3,6 +3,8 @@ import AppKit
 enum ShapeKind: String, Codable, CaseIterable, Identifiable {
     case arrow, sharp, hand, beam, dot, ring, cross, star, heart
     case classic, kite, facet, wedge, stem, bold, corner, scifi, toon, finger, slimFinger, gauntlet, palm, sword, axe, pickaxe, hammer, bow, wand, bomb, wrench, brush, pencil, lens, target, scope, aim, hourglass, boot
+    /// Drawn for Curviko itself: a round, friendly pointing hand.
+    case pointer, pointerUp
     var id: String { rawValue }
 
     var title: String {
@@ -16,6 +18,8 @@ enum ShapeKind: String, Codable, CaseIterable, Identifiable {
         case .cross: return L("Kruis")
         case .star: return L("Ster")
         case .heart: return L("Hart")
+        case .pointer: return L("Wijzende hand")
+        case .pointerUp: return L("Rechte wijshand")
         default: return L(ShapeArt.drawing(self)?.title ?? rawValue)
         }
     }
@@ -30,6 +34,8 @@ enum ShapeKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .arrow, .sharp: return Self.place(CGPoint(x: 0.14, y: 0.02))
         case .hand: return Self.place(CGPoint(x: 0.42, y: 0.02))
+        case .pointer: return Self.place(Self.roundHand(tilted: true).tip)
+        case .pointerUp: return Self.place(Self.roundHand(tilted: false).tip)
         default: return ShapeArt.drawing(self)?.hotspot ?? CGPoint(x: 0.5, y: 0.5)
         }
     }
@@ -72,6 +78,8 @@ enum ShapeKind: String, Codable, CaseIterable, Identifiable {
                 let a = Double(i) * .pi / 5 - .pi / 2, r = i % 2 == 0 ? 0.48 : 0.21
                 return (0.5 + cos(a) * r, 0.52 + sin(a) * r)
             })
+        case .pointer: result = Self.roundHand(tilted: true).path
+        case .pointerUp: result = Self.roundHand(tilted: false).path
         case .heart:
             p.move(to: CGPoint(x: 0.5, y: 0.92))
             p.addCurve(to: CGPoint(x: 0.5, y: 0.25), control1: CGPoint(x: -0.25, y: 0.42), control2: CGPoint(x: 0.22, y: -0.12))
@@ -83,6 +91,26 @@ enum ShapeKind: String, Codable, CaseIterable, Identifiable {
         var t = CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: Self.inset, ty: Self.inset)
         return result.copy(using: &t) ?? result
     }
+
+    /// A chubby hand with the index finger up, the other fingers curled and the thumb to the side.
+    /// Made from simple rounded parts, so it is our own drawing. Tilted, the fingertip leans to the top left.
+    private static let hands = [false, true].map { tilted -> (path: CGPath, tip: CGPoint) in
+        func round(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ r: Double) -> CGPath {
+            CGPath(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerWidth: r, cornerHeight: r, transform: nil)
+        }
+        let parts = [round(0.34, 0.04, 0.2, 0.56, 0.1), round(0.52, 0.36, 0.16, 0.24, 0.08), round(0.64, 0.40, 0.15, 0.22, 0.075),
+                     round(0.72, 0.45, 0.13, 0.2, 0.065), round(0.12, 0.50, 0.32, 0.17, 0.085)]
+        let hand = parts.reduce(round(0.28, 0.40, 0.56, 0.54, 0.2)) { $0.union($1) }
+        var tip = CGPoint(x: 0.44, y: 0.04)
+        var turn = tilted ? CGAffineTransform(translationX: 0.5, y: 0.5).rotated(by: -0.3).translatedBy(x: -0.5, y: -0.5) : .identity
+        let turned = hand.copy(using: &turn) ?? hand
+        tip = tip.applying(turn)
+        // Fills the square, with the fingertip at the top.
+        let box = turned.boundingBoxOfPath, k = 0.96 / max(box.width, box.height)
+        var fit = CGAffineTransform(translationX: 0.5 - box.midX * k, y: 0.02 - box.minY * k).scaledBy(x: k, y: k)
+        return (turned.copy(using: &fit) ?? turned, tip.applying(fit))
+    }
+    static func roundHand(tilted: Bool) -> (path: CGPath, tip: CGPoint) { hands[tilted ? 1 : 0] }
 }
 
 enum CursorRenderer {

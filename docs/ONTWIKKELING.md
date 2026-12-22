@@ -5,8 +5,8 @@ Eigen muiscursors, trails, motion blur en een buddy voor macOS 14 en nieuwer. De
 ## Bouwen
 
 ```sh
-Scripts/build-app.sh   # maakt Curviko.app, Xcode is niet nodig
-open Curviko.app
+Scripts/build-app.sh   # maakt build.noindex/Curviko.app, Xcode is niet nodig
+open build.noindex/Curviko.app
 ```
 
 ## Hoe het werkt
@@ -117,6 +117,13 @@ De pixeldata in `SpriteData.swift` is gemaakt met een los script uit de originel
 - CC0 gaat niet over merken en garandeert niet dat de maker alles zelf tekende. Daarom kijken we ook zelf of een figuur niet op een bekend figuur lijkt, en heet de rode vos geen "Fire fox" (Firefox is een merk van Mozilla).
 - Nano Pet (github.com/Poseima/nano-pet): de README zegt MIT, maar er is geen licentiebestand; de figuren zijn van Nintendo, HoYoverse en anderen. `actions.xml` komt uit Shimeji (zlib/BSD, met naamsvermelding). Wij gebruiken er niets van: geen code, geen plaatjes, geen instellingen.
 - MaCursor is GPL-3.0. Code daaruit zou Curviko ook GPL maken, dus die nemen we niet over.
+
+### Controle van de rechten (22 december 2026)
+- Alle 62 ingebouwde sprites op één vel bekeken: geen figuur dat een kopie is van een bekend personage.
+- Wii-cursor: niet opgenomen. De hand, het blauwe randje en de cijfers zijn van Nintendo. In plaats daarvan staat er een eigen ronde hand in `Shapes.swift` (`roundHand`), gebouwd uit simpele afgeronde vormen, zonder cijfer en zonder iets uit het Wii-menu.
+- App-stijlen (`Look.swift`): kleuren en namen komen uit Widiko, van dezelfde maker.
+- Klikgeluiden zijn de systeemgeluiden van macOS; Curviko speelt ze af vanaf de Mac zelf en levert ze niet mee. Emoji tekent het emojilettertype van de Mac; Curviko levert geen emoji-plaatjes mee.
+- Wazig glas gebruikt een niet-gedocumenteerde functie van macOS (`CGSSetWindowBackgroundBlurRadius`). Dat mag buiten de App Store; ontbreekt hij, dan krijgt het venster gewoon een kleur.
 
 ## Buddy's die op ontdekking gaan
 - `Explorer.swift` is alleen rekenwerk: `Ground` zijn de randen waarop iemand kan staan (onderkant van het scherm en de zichtbare bovenranden van vensters), `Explorer` plant steeds één stap.

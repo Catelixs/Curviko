@@ -45,7 +45,7 @@ enum Catalog {
 
     /// The order on the page, by what somebody is looking for.
     static let groups: [(title: String, themes: [Theme])] = [
-        ("Rustig", [1, 2, 30, 8, 27, 10, 24]), ("Kleur", [3, 4, 5, 6, 9, 7, 25, 29, 28, 23, 34]),
+        ("Rustig", [1, 2, 36, 30, 8, 27, 10, 24]), ("Kleur", [3, 4, 5, 6, 9, 7, 25, 29, 28, 23, 34]),
         ("Natuur", [18, 19, 11, 12, 14, 32]), ("Fantasie", [17, 20, 15, 21, 22, 26, 31, 33, 13, 16, 35]),
     ].map { title, list in (title, list.compactMap { n in themes.first { $0.id == id(n * 10) } }) }
 
@@ -227,6 +227,17 @@ enum Catalog {
         }
         add(35, "Pizza", [PixelCursors.pizza, PixelCursors.hand]) { emojiTrail(&$0, "🍕", 0xFFC247, 0xE5484D, width: 12); $0.click = .emoji; $0.clickEmoji = "🧀" }
 
+        // Our own round hand: white with a soft glow, nothing taken from a game.
+        add(36, "Zachte hand", set(.pointer, 0xFFFFFF, 0xE6EAFF, outline: 0x30344A, glow: true, size: 40, hand: .pointerUp)) {
+            trail(&$0, .dots, 0xFFFFFF, 0xB9C2FF, width: 7, life: 0.35)
+            $0.blur = .off
+            $0.click = .pulse
+            $0.clickColor = RGBA(0x8FA2FF)
+        }
+
+        var waving = CursorDesign.shape("Zwaaiende hand", .palm, 0xFFFFFF, 0xE6EAFF, outline: 0x30344A, glow: true, size: 38)
+        waving.play = Playback(speed: 0.7, motion: .wiggle)
+
         for (n, d) in ([
             CursorDesign.shape("Hart", .heart, 0xFF8AC6, 0xFF3D8B), .shape("Ster", .star, 0xFFE27A, 0xF0A500, outline: 0x5A3A00),
             .shape("Stip", .dot, 0xFF375F), .shape("Ring", .ring, 0x7C5CFF, 0x21D4FD), .shape("Richtkruis", .cross, 0x34E36B, outline: 0x0B2614),
@@ -239,7 +250,10 @@ enum Catalog {
             .shape("", .wrench, 0xE7EBF2, 0x8F98A8, outline: 0x22262E, size: 38), .shape("", .pencil, 0xFFE27A, 0xFF9F0A, outline: 0x3A2A08, size: 40),
             .shape("", .lens, 0x5AC8FA, 0x0A84FF, size: 38), .shape("", .target, 0xFF2D92, 0xFF8AC6, outline: 0x1B1B1F, size: 36), .shape("", .aim, 0xFF453A, 0xFF8A65, outline: 0x1B1B1F, size: 38),
             .shape("", .hourglass, 0xFFE27A, 0xC98A2B, outline: 0x3A2A08, size: 36), .shape("", .boot, 0xC58A4A, 0x7A4A20, outline: 0x24180E, size: 38),
-        ] + PixelCursors.loose).enumerated() {
+        ] + PixelCursors.loose + [
+            // Only added at the end, so the numbers of the others stay the same.
+            .shape("Wijzende hand", .pointer, 0xFFFFFF, 0xE6EAFF, outline: 0x30344A, glow: true, size: 40), waving,
+        ]).enumerated() {
             var d = d
             d.id = id(1001 + n)
             if case .shape(let s) = d.source, d.name.isEmpty { d.name = ShapeArt.drawing(s.kind)?.title ?? "" }

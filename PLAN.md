@@ -62,6 +62,11 @@
 - Waarschuwing als Curviko vanaf de dmg draait. Bijwerken wacht tot de editor dicht is.
 - Knop "Herstel cursor" bij Instellingen → Cursor.
 
+## Klaar voor de volgende versie
+- App-stijlen zoals in Widiko: negen thema's voor het venster, licht/donker, accentkleur en sneeuw, sterren, regen of mist (Instellingen → Stijl van de app).
+- Rondleiding bij de eerste start, ook te openen bij Instellingen.
+- Thema ‘Zachte hand’: een eigen ronde witte wijshand met gloed, plus losse ‘Wijzende hand’ en ‘Zwaaiende hand’. Bewust geen kopie van de Wii-cursor (die is van Nintendo).
+
 ## Al klaar (1.3.0)
 - Buddy's op ontdekking: tot zes tegelijk. Elke buddy volgt je cursor of loopt zelf rond, klimt op vensters, valt eraf en doet dutjes. Je kunt hem met de muis oppakken.
 - Buddy's hebben een eigen pagina.

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds a standalone Curviko.app with swift build (no Xcode required).
+# Builds a standalone build.noindex/Curviko.app with swift build (no Xcode required).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -37,8 +37,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>Curviko</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
-  <key>CFBundleShortVersionString</key><string>1.3.0</string>
-  <key>CFBundleVersion</key><string>17</string>
+  <key>CFBundleShortVersionString</key><string>1.4.0</string>
+  <key>CFBundleVersion</key><string>18</string>
   <key>CFBundleDevelopmentRegion</key><string>nl</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
@@ -64,6 +64,8 @@ else
   codesign --force --sign - "$APP"
 fi
 codesign --verify --strict "$APP"
-rm -rf "$ROOT/Curviko.app"
-ditto "$APP" "$ROOT/Curviko.app"
-echo "Built $ROOT/Curviko.app"
+# ".noindex" keeps this build out of Spotlight, so searching finds only the app in Applications.
+OUT="$ROOT/build.noindex"; mkdir -p "$OUT"
+rm -rf "$OUT/Curviko.app"
+ditto "$APP" "$OUT/Curviko.app"
+echo "Built $OUT/Curviko.app"

@@ -35,13 +35,21 @@ Dit doe je maar één keer. Updates vanuit de app geven de waarschuwing niet opn
 xattr -dr com.apple.quarantine /Applications/Curviko.app
 ```
 
+## Eerste stappen
+
+1. De eerste keer opent Curviko met een korte rondleiding (nog geen minuut). Je kunt hem overslaan en later terugvinden bij **Instellingen → Leid me rond**.
+2. **Thema's**: klik op een thema, en je cursor en de effecten veranderen meteen.
+3. **Aanpassen**: verander stap voor stap de cursor, het effect, het spoor en de klik, en probeer ze uit in het vak bovenaan.
+4. Sluit het venster: Curviko blijft werken. Open hem weer met het cursorpictogram rechtsboven in de menubalk.
+5. Wil je je gewone cursor terug? Kies **Stop Curviko** in dat menu.
+
 ## Updates
 
 Curviko kijkt één keer per dag of er een nieuwe versie is. Is die er, dan zie je **Bijwerken naar …** in de menubalk en bij Instellingen: één klik, en Curviko start opnieuw met je cursors en instellingen bewaard. Het dagelijkse zoeken zet je uit bij **Instellingen → Over Curviko**.
 
 ## Wat kan het?
 
-- **35 thema's**: pijl, handje, tekstcursor en effecten die bij elkaar horen. De meeste bewegen: kleurverloop, vlammen, golven, noorderlicht, sneeuw, vallende code, een regenboog.
+- **36 thema's**: pijl, handje, tekstcursor en effecten die bij elkaar horen. De meeste bewegen: kleurverloop, vlammen, golven, noorderlicht, sneeuw, vallende code, een regenboog.
 - **Je eigen cursor** van een emoji, foto of GIF, een vorm of zelfgetekende pixel art. Een ander plaatje als je klikt of als de muis stilstaat. Windows-cursors (`.cur` en `.ani`) werken ook.
 - **Pixel-art-studio** met beeldjes voor animatie; exporteren als PNG of GIF.
 - **Motion blur en trails**: lint, komeet, stippen, vonken, sterren, bubbels, emoji, schaduw, of je eigen plaatje of GIF. Voor elk detail is er een slider.
@@ -50,6 +58,8 @@ Curviko kijkt één keer per dag of er een nieuwe versie is. Is die er, dan zie 
 - **Handig**: vind mijn cursor, spotlight, markering, presentatie- en gamestand, cursor verbergen bij stilstand, geselecteerde tekst voorlezen.
 - **Automatische thema's**: wisselen met licht en donker, op vaste tijden, willekeurig of per app.
 - **Licht voor je Mac**: als de muis stilstaat, wordt er niets getekend. Bespaar energie op de batterij, of zet de effecten daar uit.
+- **Jouw stijl voor het venster**: negen thema's voor het venster zelf, zoals Vorst & sneeuw, Ruimte en Noorderlicht, met sneeuw, sterren, regen of mist, licht of donker, en je eigen accentkleur.
+- **Een korte rondleiding** de eerste keer, en daarna wanneer je wilt bij Instellingen.
 - **Engels en Nederlands**, te kiezen bij Instellingen.
 
 <img src="docs/images/buddy-nl.png" width="720" alt="Een buddy kiezen">
@@ -81,7 +91,7 @@ Xcode is niet nodig, alleen de Command Line Tools (`xcode-select --install`):
 git clone https://github.com/catelixs/Curviko.git
 cd Curviko
 ./Scripts/build-app.sh
-open Curviko.app
+open build.noindex/Curviko.app
 ```
 
 Technische uitleg staat in [docs/ONTWIKKELING.md](docs/ONTWIKKELING.md).
@@ -90,6 +100,6 @@ Technische uitleg staat in [docs/ONTWIKKELING.md](docs/ONTWIKKELING.md).
 
 De code valt onder de [MIT-licentie](LICENSE): gebruik, verander en deel hem zoals je wilt, als je de licentietekst meegeeft.
 
-De plaatjes in Curviko zijn allemaal CC0 (publiek domein) en door anderen gemaakt; zie de tabel in de [Engelse README](README.md#licence).
+Al het andere in Curviko is in de eigen code getekend (zoals de pijlen, de ronde handen, de patronen en de buddy's kat, hond, spookje, robot en ruimteschip, ook onder MIT) of is CC0 (publiek domein) van andere makers; zie de tabel in de [Engelse README](README.md#licence).
 
-Hoe buddy's bewegen is onze eigen code; er is niets overgenomen uit andere apps met bureaubladdiertjes. Curviko heeft geen figuren uit games, films of anime, want die zijn van hun makers. Importeer of deel je zelf een plaatje, let er dan op dat je het mag gebruiken. Staat er per ongeluk iets van jou in? [Laat het weten](https://github.com/Catelixs/Curviko/issues), dan halen we het eruit.
+Hoe buddy's bewegen is onze eigen code; er is niets overgenomen uit andere apps met bureaubladdiertjes. Curviko heeft geen figuren uit games, films of anime, want die zijn van hun makers; daarom heeft hij ook een eigen ronde hand in plaats van de aanwijzer van een spelcomputer. Klikgeluiden zijn die van macOS zelf en spelen af vanaf je eigen Mac, en emoji tekent je Mac met zijn eigen emojilettertype. Importeer of deel je zelf een plaatje, let er dan op dat je het mag gebruiken. Staat er per ongeluk iets van jou in? [Laat het weten](https://github.com/Catelixs/Curviko/issues), dan halen we het eruit.

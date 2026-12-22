@@ -179,9 +179,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             store.message = L("Sleep Curviko eerst naar de map Apps (Applications) en open hem daar. Anders werken bijwerken en openen bij inloggen niet.")
             mustShow = true
         }
-        if mustShow || store.prefs.windowAtLaunch || !UserDefaults.standard.bool(forKey: "gestart") {
-            UserDefaults.standard.set(true, forKey: "gestart")
+        // Somebody who used Curviko before the tour existed has seen the pages already.
+        if defaults.object(forKey: "rondleiding") == nil { defaults.set(defaults.bool(forKey: "gestart"), forKey: "rondleiding") }
+        let wantsTour = !defaults.bool(forKey: "rondleiding")
+        if mustShow || store.prefs.windowAtLaunch || !defaults.bool(forKey: "gestart") || wantsTour {
+            defaults.set(true, forKey: "gestart")
             showWindow()
+            // A short walk past the pages, once. Not on top of a message such as "move me to Applications": then next time.
+            if wantsTour && !mustShow {
+                Tour.shared.start()
+                defaults.set(true, forKey: "rondleiding")
+            }
         } else {
             Store.purge()
         }
@@ -209,6 +217,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     func windowWillClose(_ notification: Notification) {
         guard let closing = notification.object as? NSWindow, closing === window else { return }
         window = nil
+        // Closing during the tour also ends it, and its keys.
+        if Tour.shared.step != nil { Tour.shared.finish() }
         DispatchQueue.main.async {
             closing.contentView = nil
             DispatchQueue.main.async { Store.purge() }

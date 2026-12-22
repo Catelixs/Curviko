@@ -31,6 +31,8 @@ enum ImageFiles {
     }
     /// macOS refuses cursors with more frames.
     static let maxFrames = 24
+    /// The largest cursor (128 points, three pixels per point, at the largest size) fits in this.
+    static let maxSide = 1536
     private static var animations: [String: Animation?] = [:]
 
     private static func delay(_ src: CGImageSource, _ i: Int) -> Double? {
@@ -93,8 +95,14 @@ enum ImageFiles {
 
     static func load(_ file: String) -> CGImage? {
         if let hit = cache.object(forKey: file as NSString) { return hit }
-        guard let src = CGImageSourceCreateWithURL(folder.appendingPathComponent(file) as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+        guard let src = CGImageSourceCreateWithURL(folder.appendingPathComponent(file) as CFURL, nil) else { return nil }
+        // A large photo is never shown larger than this; whole, it could take hundreds of megabytes.
+        let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
+        let side = max(props?[kCGImagePropertyPixelWidth] as? Int ?? 0, props?[kCGImagePropertyPixelHeight] as? Int ?? 0)
+        let made = side > maxSide
+            ? CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: maxSide] as CFDictionary)
+            : CGImageSourceCreateImageAtIndex(src, 0, nil)
+        guard let image = made else { return nil }
         cache.setObject(image, forKey: file as NSString)
         return image
     }
@@ -220,7 +228,7 @@ final class Store: ObservableObject {
             if let tip = CursorRenderer.tip(of: state.designs[i]) { state.designs[i].hotspot = tip }
         }
         Language.isEnglish = state.prefs.language.usesEnglish
-        Color.accent = state.prefs.accent?.color ?? .accentColor
+        Color.accent = UIStyle.accent(state.prefs)
         _ = lastLook
     }
 
@@ -231,7 +239,7 @@ final class Store: ObservableObject {
         get { state.prefs }
         set {
             Language.isEnglish = newValue.language.usesEnglish
-            Color.accent = newValue.accent?.color ?? .accentColor
+            Color.accent = UIStyle.accent(newValue)
             state.prefs = newValue
             onPreferences()
             onEffects(activeEffects)
