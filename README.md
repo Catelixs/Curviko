@@ -75,6 +75,19 @@ Curviko changes the real macOS cursor with private system functions, because the
 - **Curviko keeps crashing at start:** after two failed starts it starts with your cursors, effects and buddy turned off. Turn them on one by one to find the cause.
 - **Damaged settings:** Curviko keeps a copy from the last good start and uses it automatically.
 
+## More apps
+
+Curviko is part of a family of small, free apps for your Mac. They share one style and work together.
+
+**Try [Nuviko](https://github.com/catelixs/Nuviko)** (beta): it installs and updates all of them with one click, and after Nuviko itself you don't see the macOS warning again.
+
+| App | What it does |
+|---|---|
+| [**Velieko**](https://github.com/catelixs/Velieko) | Bring your desktop to life: your own videos and photos, or calm, moving landscapes, with a clock. |
+| [**Widiko**](https://github.com/catelixs/Widiko) | Widgets you design yourself: clocks, weather, calendar, photos and more. |
+| **Ikooniko** | Coming soon: make your icons your own: other icons, folder colours and packs for your whole Mac. |
+| **Dockiko** | Coming soon: make your Dock your own. |
+
 ## Privacy
 
 No account, no ads, no tracking. The only thing Curviko does online is ask GitHub once a day what the newest version is; nothing about you or your Mac is sent, and you can turn it off. Your pictures and settings stay on your Mac, in `~/Library/Application Support/Curviko`.

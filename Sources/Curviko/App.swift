@@ -147,6 +147,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         NSApp.servicesProvider = self
         applyPreferences()
         store.checkDaily()
+        // Nuviko can see Curviko and give it the same style as the other apps.
+        NuvikoLink.start(isOn: !CommandLine.arguments.contains("--self-test"), theme: { [weak self] in self?.store.prefs.uiTheme.rawValue ?? "" }) { [weak self] name in
+            guard let self, let theme = UITheme(rawValue: name) else { return false }
+            var prefs = self.store.prefs
+            prefs.uiTheme = theme
+            // Another theme shows its own colours, as when it is chosen in Curviko.
+            (prefs.accent, prefs.uiEffect) = (nil, .theme)
+            self.store.prefs = prefs
+            return true
+        }
+        // Once, at the third start: the other apps of the family, and Nuviko that installs them.
+        NuvikoFamily.start(isOn: !CommandLine.arguments.contains("--self-test"), dutch: { [weak self] in let language = self?.store.prefs.language ?? .system; return language == .dutch || (language == .system && NuvikoFamily.isDutchMac) })
         // Curviko often stays open for weeks.
         let updates = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.store.checkDaily() }
@@ -431,14 +443,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     @objc func showWindow() {
         if window == nil {
-            let w = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 900, height: 660),
+            let w = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 960, height: 660),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
             w.title = "Curviko"
             w.titleVisibility = .hidden
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: ContentView(store: store))
-            w.contentMinSize = CGSize(width: 780, height: 480)
+            w.contentMinSize = CGSize(width: 920, height: 480)
             w.delegate = self
             w.center()
             window = w

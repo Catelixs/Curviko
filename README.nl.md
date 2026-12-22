@@ -75,6 +75,19 @@ Curviko verandert de echte macOS-cursor met verborgen systeemfuncties, want een 
 - **Curviko crasht steeds bij het starten:** na twee mislukte starts begint hij met je cursors, effecten en buddy uit. Zet ze één voor één aan om de oorzaak te vinden.
 - **Beschadigde instellingen:** Curviko bewaart een kopie van de laatste goede start en gebruikt die vanzelf.
 
+## Meer apps
+
+Curviko hoort bij een familie van kleine, gratis apps voor je Mac. Ze hebben dezelfde stijl en werken samen.
+
+**Probeer [Nuviko](https://github.com/catelixs/Nuviko)** (bèta): daarmee installeer en update je ze allemaal met één klik, en na Nuviko zelf zie je de waarschuwing van macOS niet meer.
+
+| App | Wat het doet |
+|---|---|
+| [**Velieko**](https://github.com/catelixs/Velieko) | Breng je bureaublad tot leven: je eigen video's en foto's, of rustige, bewegende landschappen, met een klok. |
+| [**Widiko**](https://github.com/catelixs/Widiko) | Widgets die je zelf ontwerpt: klokken, weer, agenda, foto's en meer. |
+| **Ikooniko** | Binnenkort: maak je iconen van jezelf: andere iconen, gekleurde mappen en pakketten voor je hele Mac. |
+| **Dockiko** | Binnenkort: maak je Dock van jezelf. |
+
 ## Privacy
 
 Geen account, geen reclame, geen tracking. Het enige wat Curviko online doet, is GitHub één keer per dag vragen wat de nieuwste versie is; er gaat niets over jou of je Mac mee, en je kunt het uitzetten. Je plaatjes en instellingen blijven op je Mac, in `~/Library/Application Support/Curviko`.

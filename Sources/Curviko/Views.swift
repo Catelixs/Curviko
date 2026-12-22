@@ -50,8 +50,16 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                // Room for the window buttons on the left; the pictures go first when it gets tight.
-                ViewThatFits(in: .horizontal) { tabs(icons: true); tabs(icons: false) }.padding(.horizontal, 64).tourSpot(.tabs)
+                // Like the other apps of the family: the name on the left, the pages in the middle.
+                HStack(spacing: 7) {
+                    Text("Curviko").font(.system(size: 13, weight: .semibold))
+                    Text("Beta").font(.system(size: 10, weight: .semibold)).padding(.horizontal, 5).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(Color.accent.opacity(0.28)))
+                    Spacer()
+                }
+                .padding(.leading, 66).allowsHitTesting(false)
+                Picker(L("Pagina"), selection: $page) { ForEach(Page.allCases) { Text($0.title).tag($0) } }
+                    .pickerStyle(.segmented).labelsHidden().controlSize(.large).fixedSize().tourSpot(.tabs)
                 HStack {
                     Spacer()
                     Button { store.undo() } label: { Image(systemName: "arrow.uturn.backward").font(.title3) }
@@ -88,32 +96,6 @@ struct ContentView: View {
         } message: { Text(store.message ?? "") }
     }
 
-    private func tabs(icons: Bool) -> some View {
-        HStack(spacing: 2) { ForEach(Page.allCases) { p in Tab(page: p, icon: icons, on: page == p) { page = p } } }
-            .accessibilityElement(children: .contain).accessibilityLabel(L("Pagina"))
-    }
-
-    private struct Tab: View {
-        let page: Page, icon: Bool, on: Bool
-        let action: () -> Void
-        @ViewState private var hovering = false
-        var body: some View {
-            Button(action: action) {
-                HStack(spacing: 6) {
-                    if icon { Image(systemName: page.symbol).imageScale(.medium).frame(width: 18) }
-                    // The bold text keeps its place, so nothing moves when another page is chosen.
-                    Text(page.title).fontWeight(.semibold).hidden().overlay(Text(page.title).fontWeight(on ? .semibold : .medium).fixedSize())
-                }
-                .fixedSize()
-                .foregroundStyle(on ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.secondary))
-                .padding(.horizontal, 10).frame(height: 30)
-                .background(RoundedRectangle(cornerRadius: 9).fill(on ? AnyShapeStyle(Color.accent.opacity(0.13)) : AnyShapeStyle(.quaternary.opacity(hovering ? 0.6 : 0))))
-                .contentShape(RoundedRectangle(cornerRadius: 9))
-            }
-            .buttonStyle(.plain).onHover { hovering = $0 }
-            .accessibilityAddTraits(on ? .isSelected : [])
-        }
-    }
 }
 
 /// The colored part at the top of a page.

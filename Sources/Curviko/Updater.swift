@@ -21,7 +21,10 @@ enum Updater {
     private static let lastCheckKey = "lastUpdateCheck"
 
     private static var latest: URL {
+        #if DEBUG
+        // Only in a debug build: a release never takes its updates from anywhere else.
         if let test = ProcessInfo.processInfo.environment["CURVIKO_UPDATE_TEST"].flatMap(URL.init) { return test }
+        #endif
         return URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
     }
 
