@@ -8,15 +8,15 @@ func sh(_ c: String) -> String { let p = Process(); p.executableURL = URL(fileUR
 /// What the window server spends, which draws the layers.
 func server(_ s: Int = 3) -> String { sh("top -l \(s + 1) -s 1 -stats pid,cpu -pid $(pgrep -x WindowServer) | grep -E '^[0-9]+ ' | tail -\(s) | awk '{t+=$2} END {printf \"%.1f%%\", t/NR}'") }
 @MainActor func run() {
-    _ = NSApplication.shared; NSApp.setActivationPolicy(.regular); NSApp.finishLaunching(); Language.isEnglish = false
+    _ = NSApplication.shared; NSApp.setActivationPolicy(.regular); NSApp.finishLaunching(); Language.isEnglish = true
     let store = Store()
     let w = NSWindow(contentRect: CGRect(x: 100, y: 100, width: 900, height: 660), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false); w.isReleasedWhenClosed = false
     w.contentView = NSHostingView(rootView: ContentView(store: store, page: .settings).environment(\.controlActiveState, .key)); NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil); spin(1)
-    print("window server, niets:", server())
-    for t in [UITheme.standard, .midnight, .frost, .space, .blur] { var p = store.prefs; p.uiTheme = t; store.prefs = p; spin(0.5); measure("thema \(t.rawValue), venster voor")
-        if t == .frost || t == .space { print("  window server:", server()); for n in 0..<2 { _ = sh("screencapture -x -o -l \(w.windowNumber) \(CommandLine.arguments[1])/scherm-\(t.rawValue)-\(n).png"); spin(0.7) } } }
+    print("window server, nothing:", server())
+    for t in [UITheme.standard, .midnight, .frost, .space, .blur] { var p = store.prefs; p.uiTheme = t; store.prefs = p; spin(0.5); measure("theme \(t.rawValue), window in front")
+        if t == .frost || t == .space { print("  window server:", server()); for n in 0..<2 { _ = sh("screencapture -x -o -l \(w.windowNumber) \(CommandLine.arguments[1])/screen-\(t.rawValue)-\(n).png"); spin(0.7) } } }
     for e in [UIEffect.rain, .mist] { var p = store.prefs; p.uiEffect = e; store.prefs = p; spin(0.5); measure("effect \(e.rawValue)") }
-    w.orderOut(nil); NSApp.hide(nil); spin(0.5); measure("venster weg")
+    w.orderOut(nil); NSApp.hide(nil); spin(0.5); measure("window hidden")
     w.close(); exit(0)
 }
 MainActor.assumeIsolated { run() }

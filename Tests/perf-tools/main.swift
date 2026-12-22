@@ -7,11 +7,11 @@ func server() -> Double { let p = Process(), o = Pipe(); p.executableURL = URL(f
     _ = NSApplication.shared; NSApp.setActivationPolicy(.accessory); NSApp.finishLaunching()
     let home = NSEvent.mouseLocation, H = NSScreen.screens[0].frame.height, t0 = CACurrentMediaTime()
     func circle() { let a = (CACurrentMediaTime() - t0) * 5; CGWarpMouseCursorPosition(CGPoint(x: 700 + 300 * cos(a), y: 450 + 200 * sin(a))) }
-    let t = ToolEngine(); t.start(); measure("niets aan, stil"); measure("niets aan, beweegt", circle)
-    var s = ToolEngine.State(); s.highlight = true; t.apply(s); spin(0.5); measure("markering, stil"); measure("markering, beweegt") { circle(); t.refresh() }
-    s.spotlight = true; t.apply(s); spin(0.6); measure("spotlight, stil"); measure("spotlight, beweegt") { circle(); t.refresh() }
-    t.apply(.init()); let bud = BuddyEngine(); bud.start(); var bs = BuddySettings(); bs.isOn = true; bs.sleeps = false; bud.apply(bs); spin(3); measure("buddy, stil"); measure("buddy, loopt mee") { circle(); bud.refresh() }; bud.apply(nil)
-    let h = IdleHider(); h.update(after: 5); t.apply(.init()); measure("verbergen aan")
+    let t = ToolEngine(); t.start(); measure("nothing on, resting"); measure("nothing on, moving", circle)
+    var s = ToolEngine.State(); s.highlight = true; t.apply(s); spin(0.5); measure("highlight, resting"); measure("highlight, moving") { circle(); t.refresh() }
+    s.spotlight = true; t.apply(s); spin(0.6); measure("spotlight, resting"); measure("spotlight, moving") { circle(); t.refresh() }
+    t.apply(.init()); let bud = BuddyEngine(); bud.start(); var bs = BuddySettings(); bs.isOn = true; bs.sleeps = false; bud.apply(bs); spin(3); measure("buddy, resting"); measure("buddy, following") { circle(); bud.refresh() }; bud.apply(nil)
+    let h = IdleHider(); h.update(after: 5); t.apply(.init()); measure("hide when resting on")
     h.update(after: nil); CGWarpMouseCursorPosition(CGPoint(x: home.x, y: H - home.y)); CGAssociateMouseAndMouseCursorPosition(1); exit(0)
 }
 MainActor.assumeIsolated { run() }

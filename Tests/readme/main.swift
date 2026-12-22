@@ -13,6 +13,6 @@ MainActor.assumeIsolated {
         for v in previews(host) { let r = v.convert(v.bounds, to: host), c = gc.cgContext; c.saveGState(); c.translateBy(x: r.minX, y: host.isFlipped ? host.bounds.height - r.maxY : r.minY); c.clip(to: v.bounds); v.layer!.sublayers!.forEach { l in c.saveGState(); c.translateBy(x: l.frame.minX, y: l.frame.minY); l.render(in: c); c.restoreGState() }; c.restoreGState() }
         NSGraphicsContext.restoreGraphicsState(); try! rep.representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent(n)); w.close() }
     store.apply(store.themes[2]); store.buddy.isOn = true; store.buddy.kind = .starbear; store.buddy.add(.owl); store.buddy.behavior = .explore; store.buddy.add(.fox); store.buddy.behavior = .explore
-    for (l, s) in [(Language.english, ""), (.dutch, "-nl")] { store.prefs.language = l; shot(.themes, .cursor, "themes\(s).png"); shot(.customize, .cursor, "cursors\(s).png"); shot(.buddies, .cursor, "buddy\(s).png") }
+    store.prefs.language = .english; shot(.themes, .cursor, "themes.png"); shot(.customize, .cursor, "cursors.png"); shot(.buddies, .cursor, "buddy.png")
     SystemCursor.shared.restoreAll(); exit(0)
 }

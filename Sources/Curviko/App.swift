@@ -237,6 +237,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
     }
 
+    /// A theme or buddy file opened in Finder.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        var any = false
+        for url in urls {
+            switch url.pathExtension.lowercased() {
+            case ThemeFile.ending: any = store.importTheme(url) || any
+            case BuddyFile.ending: if case .done = store.openBuddy(url) { any = true }
+            default: break
+            }
+        }
+        if any || store.message != nil { showWindow() }
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { showWindow(); return true }
 
     @objc private func reapply() {

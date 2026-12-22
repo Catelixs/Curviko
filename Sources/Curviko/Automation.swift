@@ -5,11 +5,12 @@ import SwiftUI
 /// a theme for an app comes on top of that, and only while that app is in front.
 struct Automation: Codable, Equatable {
     enum Mode: String, Codable, CaseIterable, Identifiable {
-        case off, appearance, times, shuffle
+        case off, appearance, times, shuffle, seasons
         var id: String { rawValue }
         var title: String {
             switch self {
             case .off: return L("Uit")
+            case .seasons: return L("Seizoenen en feestdagen")
             case .appearance: return L("Licht en donker")
             case .times: return L("Vaste tijden")
             case .shuffle: return L("Willekeurig")
@@ -58,12 +59,35 @@ struct Automation: Codable, Equatable {
     /// Different for every start of the app.
     static let launch = UUID().uuidString
 
+    /// The built-in theme for a day of the year, by its number in the catalog, and the first day of that period.
+    /// Holidays win from the season they fall in.
+    static func season(month: Int, day: Int) -> (theme: Int, month: Int, day: Int) {
+        switch (month, day) {
+        case (12, 27...), (1, 1): return (38, 12, 27)  // New Year: fireworks
+        case (12, 1...26): return (37, 12, 1)          // Christmas
+        case (2, 14): return (13, 2, 14)               // Valentine
+        case (10, 24...): return (31, 10, 24)          // Halloween
+        // A season that comes back after a holiday starts a new period, so it is chosen again.
+        case (2, 15...): return (12, 2, 15)
+        case (1, _), (2, _): return (12, 1, 2)         // Winter; December belongs to Christmas
+        case (3...5, _): return (14, 3, 1)
+        case (6...8, _): return (39, 6, 1)
+        case (11, _): return (32, 11, 1)
+        default: return (32, 9, 1)                     // Autumn
+        }
+    }
+
     func moment(at now: Date, isDark: Bool, calendar: Calendar = .current, launch: String = Self.launch) -> Moment? {
         func choice(_ t: UUID?) -> Moment.Choice { t.map { .theme($0) } ?? .none }
         func name(_ t: UUID?) -> String { t?.uuidString ?? "-" }
         let today = calendar.startOfDay(for: now), tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
         switch mode {
         case .off: return nil
+        case .seasons:
+            let c = calendar.dateComponents([.year, .month, .day], from: now), s = Self.season(month: c.month!, day: c.day!)
+            // The year it started, so New Year's Day is still the same period as the evening before.
+            let year = c.year! - (s.month > c.month! ? 1 : 0)
+            return Moment(key: "season \(s.theme) \(year)-\(s.month)-\(s.day)", choice: Catalog.theme(s.theme).map { .theme($0.id) } ?? .none, next: tomorrow)
         case .appearance:
             let t = isDark ? dark : light
             return Moment(key: (isDark ? "dark " : "light ") + name(t), choice: choice(t))
@@ -154,6 +178,13 @@ struct AutomationView: View {
                         }
                     }
                     Button(L("Tijd toevoegen")) { addTime() }
+                case .seasons:
+                    let now = Calendar.current.dateComponents([.month, .day], from: Date())
+                    if let t = Catalog.theme(Automation.season(month: now.month!, day: now.day!).theme) {
+                        LabeledContent(L("Nu"), value: store.title(t))
+                    }
+                    Text(L("Lente, zomer, herfst en winter, met Valentijn, Halloween, Kerst en Oud en Nieuw ertussen. Elke nieuwe periode kiest Curviko het thema dat erbij hoort."))
+                        .font(.callout).foregroundStyle(.secondary)
                 case .shuffle:
                     Picker(L("Wanneer"), selection: bind(\.interval)) { ForEach(Automation.Interval.allCases) { Text($0.title).tag($0) } }
                     Text(store.hasFavorites ? L("Kiest uit je thema's met een ster.") : L("Kiest uit alle thema's. Geef minstens twee thema's een ster op de pagina Thema's om alleen daaruit te kiezen."))
@@ -161,7 +192,7 @@ struct AutomationView: View {
                 }
             } header: { Text(L("Vanzelf wisselen")) } footer: {
                 if a.mode != .off { Text(L("Kies je zelf een ander thema, dan blijft dat tot de volgende wissel. Een mix die je niet had bewaard, komt als ‘Jouw mix’ bij je thema's.")) }
-                else { Text(L("Laat Curviko zelf van thema wisselen: mee met licht en donker, op vaste tijden of als verrassing.")) }
+                else { Text(L("Laat Curviko zelf van thema wisselen: mee met licht en donker, op vaste tijden, met de seizoenen of als verrassing.")) }
             }
             Section {
                 ForEach(a.apps) { r in

@@ -564,6 +564,15 @@ final class Store: ObservableObject {
         save()
     }
 
+    /// A theme from a file, with the cursors and pictures it needs. Used straight away.
+    func keep(_ opened: ThemeFile.Opened) {
+        state.designs += opened.designs
+        state.art += opened.art
+        state.themes.append(opened.theme)
+        apply(opened.theme)
+        save()
+    }
+
     func duplicate(_ theme: Theme) {
         var t = theme
         t.id = UUID()

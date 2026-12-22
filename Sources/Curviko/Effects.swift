@@ -703,6 +703,6 @@ final class EffectEngine {
         seed = current
         guard let c = NSCursor.currentSystem, c.image.size.width > 0, c.image.size.height > 0 else { return }
         var rect = CGRect(x: 0, y: 0, width: c.image.size.width * 2, height: c.image.size.height * 2)
-        cursor = c.image.cgImage(forProposedRect: &rect, context: nil, hints: nil).map { CursorFace(image: $0, size: c.image.size, hotspot: c.hotSpot) }
+        cursor = c.image.cgImage(forProposedRect: &rect, context: nil, hints: nil).map { SystemCursor.withoutRoom(CursorFace(image: $0, size: c.image.size, hotspot: c.hotSpot)) }
     }
 }

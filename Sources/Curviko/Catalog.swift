@@ -46,13 +46,19 @@ enum Catalog {
     /// The order on the page, by what somebody is looking for.
     static let groups: [(title: String, themes: [Theme])] = [
         ("Rustig", [1, 2, 36, 30, 8, 27, 10, 24]), ("Kleur", [3, 4, 5, 6, 9, 7, 25, 29, 28, 23, 34]),
-        ("Natuur", [18, 19, 11, 12, 14, 32]), ("Fantasie", [17, 20, 15, 21, 22, 26, 31, 33, 13, 16, 35]),
+        ("Natuur", [18, 19, 11]), ("Seizoenen", [14, 39, 32, 12, 37, 38, 31, 13]), ("Fantasie", [17, 20, 15, 21, 22, 26, 33, 16, 35]),
     ].map { title, list in (title, list.compactMap { n in themes.first { $0.id == id(n * 10) } }) }
+
+    /// Every theme once, for "All". The colourful ones first; a page full of grey says little.
+    static let colourfulFirst: [Theme] = ([1, 0] + Array(2..<groups.count)).flatMap { groups[$0].themes }
 
     /// Not part of a theme.
     static func isLoose(_ d: CursorDesign) -> Bool { !themes.contains { $0.cursors.values.contains(d.id) } }
 
     /// Fixed ids, because the user's settings refer to them. Never renumber; only add.
+    /// The theme with this number, as written in `built` (`add(n, …)`).
+    static func theme(_ n: Int) -> Theme? { themes.first { $0.id == id(n * 10) } }
+
     private static func id(_ n: Int) -> UUID { UUID(uuidString: String(format: "C0000000-0000-4000-8000-%012d", n))! }
 
     private static let built: (themes: [Theme], designs: [CursorDesign]) = {
@@ -233,6 +239,26 @@ enum Catalog {
             $0.blur = .off
             $0.click = .pulse
             $0.clickColor = RGBA(0x8FA2FF)
+        }
+
+        // The seasons and holidays that were still missing. Spring, autumn, winter, Halloween and Valentine already had one.
+        add(37, "Kerst", set(.arrow, 0xE8343F, 0xA5121F, outline: 0xFFFFFF, pattern: .snow)) {
+            trail(&$0, .stars, 0xFFD54A, 0x1E9E5A, width: 11, life: 0.5)
+            $0.blur = .subtle
+            $0.click = .emoji
+            $0.clickEmoji = "🎁"
+        }
+        add(38, "Vuurwerk", set(.sharp, 0x2A1F6B, 0x0B0A24, outline: 0xFFD54A, glow: true, pattern: .stars)) {
+            trail(&$0, .sparkles, 0xFFD54A, 0xFF2D92, width: 13, life: 0.6)
+            $0.rainbow = true
+            $0.blur = .subtle
+            $0.click = .rays
+        }
+        add(39, "Zomer", set(.toon, 0xFFD43B, 0xFF8A3D, outline: 0x6B3300, hand: .finger, pattern: .waves)) {
+            trail(&$0, .bubbles, 0x4FD8FF, 0x1E90FF, width: 12, life: 0.5)
+            $0.blur = .off
+            $0.click = .emoji
+            $0.clickEmoji = "🍉"
         }
 
         var waving = CursorDesign.shape("Zwaaiende hand", .palm, 0xFFFFFF, 0xE6EAFF, outline: 0x30344A, glow: true, size: 38)

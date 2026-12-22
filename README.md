@@ -6,8 +6,6 @@
 
 **Make your cursor your own.** Custom cursors, trails, motion blur, click effects and a little buddy that follows your mouse.
 
-**English** · [Nederlands](README.nl.md)
-
 > **Beta:** Curviko is still in beta. We are working hard towards a full release, so things can change and something may not work yet. Found a problem? [Let us know](https://github.com/Catelixs/Curviko/issues).
 
 ### [⬇︎ Download Curviko](https://github.com/catelixs/Curviko/releases/latest/download/Curviko.dmg)
@@ -43,20 +41,23 @@ xattr -dr com.apple.quarantine /Applications/Curviko.app
 4. Close the window: Curviko keeps working. Open it again with the cursor icon in the menu bar at the top right of your screen.
 5. Want your normal cursor back? Choose **Quit Curviko** in that menu.
 
+<p align="center"><img src="docs/images/cursors.png" width="720" alt="Customising the cursor"></p>
+
 ## Updates
 
 Curviko looks once a day whether there is a new version. When there is, **Update to …** appears in the menu bar and under Settings: one click, and Curviko restarts with your cursors and settings kept. You can turn the daily check off under **Settings → About Curviko**.
 
 ## What can it do?
 
-- **36 themes**: a cursor, hand, text cursor and effects that belong together. Most of them move: flowing colours, flames, waves, northern lights, snow, falling code, a rainbow.
+- **39 themes**: a cursor, hand, text cursor and effects that belong together. Most of them move: flowing colours, flames, waves, northern lights, snow, falling code, a rainbow.
 - **Your own cursor** from an emoji, a photo or GIF, a shape, or pixel art you draw yourself. Show another picture while you click, or when the mouse rests. Windows cursors (`.cur` and `.ani`) work too.
 - **Pixel art studio** with frames for animation; export as PNG or GIF.
 - **Motion blur and trails**: ribbon, comet, dots, sparks, stars, bubbles, emoji, shadow, or your own picture or GIF. Every detail has a slider.
 - **Click effects**: rings, waves, bursts, confetti, emoji, and a click sound.
 - **Buddies**: up to six little friends at once. Each one follows your cursor or explores by itself: it walks along the bottom of your screen, sits on your windows, takes naps, and you can pick it up and throw it. Choose a cat, dog, ghost, robot or spaceship, 26 pixel animals, bugs and little monsters, or make your own from a photo, GIF or sprite sheet.
 - **Handy tools**: find my cursor, spotlight, highlight, presentation and game mode, hide the cursor when it rests, read selected text aloud.
-- **Automatic themes**: switch with light and dark mode, at set times, at random, or per app.
+- **Automatic themes**: switch with light and dark mode, at set times, with the seasons and holidays, at random, or per app.
+- **Share a theme**: right-click one of your themes and choose **Share as File…**. Your friend double-clicks the file and has it too, with your own pictures.
 - **Light on your Mac**: nothing is drawn while the mouse rests. Save energy on battery, or turn effects off there.
 - **Your style for the window**: nine themes for the window itself, such as Frost & Snow, Space and Northern Lights, with snow, stars, rain or mist, light or dark, and your own accent colour.
 - **A short tour** the first time, and again whenever you like under Settings.
@@ -74,6 +75,7 @@ Curviko changes the real macOS cursor with private system functions, because the
 - **Your normal cursor is back, always:** quit Curviko from the menu bar. Even after a crash, the next start puts macOS's own cursors back first.
 - **Curviko keeps crashing at start:** after two failed starts it starts with your cursors, effects and buddy turned off. Turn them on one by one to find the cause.
 - **Damaged settings:** Curviko keeps a copy from the last good start and uses it automatically.
+- **Still stuck?** Settings → **Report a problem** opens GitHub with your macOS version and Mac model already filled in. Nothing else is sent.
 
 ## More apps
 
@@ -107,7 +109,7 @@ cd Curviko
 open build.noindex/Curviko.app
 ```
 
-More technical details (in Dutch) are in [docs/ONTWIKKELING.md](docs/ONTWIKKELING.md).
+How it works inside is explained in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Licence
 

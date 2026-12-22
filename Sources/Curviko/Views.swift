@@ -172,13 +172,14 @@ struct ThemesView: View {
     @ViewState private var renaming: Theme?
     @ViewState private var newName = ""
     @ViewState private var shelf = Shelf.all
+    @ViewState private var opening = false
 
     private enum Shelf: Hashable { case all, starred, own, group(Int) }
 
     private var shown: [Theme] {
         switch shelf {
         // The colorful ones first; a page full of grey says little.
-        case .all: return store.state.themes + [1, 0, 2, 3].flatMap { Catalog.groups[$0].themes }
+        case .all: return store.state.themes + Catalog.colourfulFirst
         case .starred: return store.themes.filter { store.automation.favorites.contains($0.id) }
         case .own: return store.state.themes
         case .group(let i): return Catalog.groups[i].themes
@@ -195,6 +196,9 @@ struct ThemesView: View {
                     Chip(title: L("Met ster"), symbol: "star.fill", on: shelf == .starred) { shelf = .starred }
                     Chip(title: L("Van jou"), on: shelf == .own) { shelf = .own }
                     ForEach(Array(Catalog.groups.enumerated()), id: \.offset) { i, g in Chip(title: L(g.title), on: shelf == .group(i)) { shelf = .group(i) } }
+                    Spacer(minLength: 0)
+                    Button { opening = true } label: { Label(L("Thema openen…"), systemImage: "square.and.arrow.down") }
+                        .buttonStyle(.borderless).labelStyle(.iconOnly).help(L("Een thema openen dat iemand je stuurde")).accessibilityLabel(L("Thema openen…"))
                 }
                 let list = shown
                 if list.isEmpty {
@@ -206,6 +210,10 @@ struct ThemesView: View {
             .padding(20)
         }
         .modifier(SaveTheme(store: store, isPresented: $naming))
+        .fileImporter(isPresented: $opening, allowedContentTypes: [ThemeFile.type], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            if urls.reduce(false, { store.importTheme($1) || $0 }) { shelf = .own }
+        }
         .alert(L("Naam veranderen"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField(L("Naam"), text: $newName)
             Button(L("Bewaar")) { if let renaming { store.rename(renaming, to: newName) } }
@@ -221,6 +229,7 @@ struct ThemesView: View {
                 Button(L("Dupliceren")) { store.duplicate(theme) }
                 if store.state.themes.contains(theme) {
                     Button(L("Naam veranderen…")) { newName = theme.name; renaming = theme }
+                    Button(L("Delen als bestand…")) { store.export(theme) }
                     Divider()
                     Button(L("Verwijderen"), role: .destructive) { store.delete(theme) }
                 }
@@ -1247,7 +1256,8 @@ struct SettingsView: View {
                         Text(L("We werken hard aan een volledige versie. Zie je iets geks? Laat het ons weten.")).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button(L("Meld een probleem")) { NSWorkspace.shared.open(URL(string: "https://github.com/\(Updater.repository)/issues")!) }
+                    Button(L("Meld een probleem")) { NSWorkspace.shared.open(ProblemReport.url(kind: store.cursorKind)) }
+                        .help(L("Opent GitHub met je macOS-versie en Mac-model al ingevuld. Verder gaat er niets mee."))
                 }
                 HStack {
                     Text(L("Na stoppen komt de normale macOS-cursor terug.")).font(.caption).foregroundStyle(.secondary)

@@ -37,9 +37,9 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>Curviko</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
-  <key>CFBundleShortVersionString</key><string>1.4.1</string>
-  <key>CFBundleVersion</key><string>19</string>
-  <key>CFBundleDevelopmentRegion</key><string>nl</string>
+  <key>CFBundleShortVersionString</key><string>1.5.0</string>
+  <key>CFBundleVersion</key><string>20</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
@@ -51,6 +51,22 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>NSSendTypes</key><array><string>NSStringPboardType</string></array>
     <key>NSRequiredContext</key><dict/>
   </dict></array>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict><key>CFBundleTypeName</key><string>Curviko Theme</string><key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Owner</string><key>LSItemContentTypes</key><array><string>io.github.catelixs.curviko.theme</string></array></dict>
+    <dict><key>CFBundleTypeName</key><string>Curviko Buddy</string><key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Owner</string><key>LSItemContentTypes</key><array><string>io.github.catelixs.curviko.buddy</string></array></dict>
+  </array>
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict><key>UTTypeIdentifier</key><string>io.github.catelixs.curviko.theme</string><key>UTTypeDescription</key><string>Curviko Theme</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>curvikotheme</string></array></dict></dict>
+    <dict><key>UTTypeIdentifier</key><string>io.github.catelixs.curviko.buddy</string><key>UTTypeDescription</key><string>Curviko Buddy</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>curvikobuddy</string></array></dict></dict>
+  </array>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>

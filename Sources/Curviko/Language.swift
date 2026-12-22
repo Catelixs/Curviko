@@ -18,7 +18,7 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .dutch: return false
         case .english: return true
-        case .system: return !(Locale.preferredLanguages.first ?? "nl").hasPrefix("nl")
+        case .system: return !(Locale.preferredLanguages.first ?? "en").hasPrefix("nl")
         }
     }
 
@@ -237,6 +237,14 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         "Minimaal": "Minimal",
         "Spook": "Ghost",
         "Herfst": "Autumn",
+        "Thema openen…": "Open Theme…", "Een thema openen dat iemand je stuurde": "Open a theme somebody sent you",
+        "Delen als bestand…": "Share as File…", "Thema van een vriend": "Theme from a friend",
+        "Dit bestand is geen thema van Curviko.": "This file is not a Curviko theme.",
+        "Opent GitHub met je macOS-versie en Mac-model al ingevuld. Verder gaat er niets mee.": "Opens GitHub with your macOS version and Mac model filled in. Nothing else is sent.",
+        "Kerst": "Christmas", "Vuurwerk": "Fireworks", "Zomer": "Summer", "Seizoenen": "Seasons",
+        "Seizoenen en feestdagen": "Seasons and holidays", "Nu": "Now",
+        "Lente, zomer, herfst en winter, met Valentijn, Halloween, Kerst en Oud en Nieuw ertussen. Elke nieuwe periode kiest Curviko het thema dat erbij hoort.": "Spring, summer, autumn and winter, with Valentine's Day, Halloween, Christmas and New Year in between. At the start of every new period Curviko picks the theme that goes with it.",
+        "Laat Curviko zelf van thema wisselen: mee met licht en donker, op vaste tijden, met de seizoenen of als verrassing.": "Let Curviko change the theme by itself: with light and dark mode, at set times, with the seasons, or as a surprise.",
         "Eenhoorn": "Unicorn",
         "Galaxy": "Galaxy",
         "Rustig": "Calm",
@@ -291,7 +299,6 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         "Zet je cursor opnieuw neer. Curviko doet dit ook vanzelf als je van app wisselt.": "Puts your cursor in place again. Curviko also does this by itself when you switch apps.",
         "Herstel cursor": "Repair cursor",
         "Cursor hersteld": "Cursor repaired",
-        "Laat Curviko zelf van thema wisselen: mee met licht en donker, op vaste tijden of als verrassing.": "Let Curviko change the theme by itself: with light and dark mode, at set times, or as a surprise.",
         "Gebruik eigen cursors": "Use custom cursors",
         "Toon effecten": "Show effects",
         "Je hebt de nieuwste versie.": "You have the latest version.",

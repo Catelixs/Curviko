@@ -17,7 +17,7 @@ func check(_ n: String, _ ok: Bool) { print(ok ? "ok  " : "FAIL", n); if !ok { f
         try! JSONEncoder().encode(s).write(to: AppFolders.folder("").appendingPathComponent("instellingen.json"))
         let st = Store(); check("oude voorbeelden opgeruimd, gekozen blijft", st.state.designs.map(\.name) == ["Snoep"] && st.design(for: .arrow)?.name == "Snoep")
         try! FileManager.default.removeItem(at: AppFolders.folder("").appendingPathComponent("instellingen.json")) }
-    check("unieke vaste ids", Set(Catalog.designs.map(\.id)).count == Catalog.designs.count && Set(Catalog.themes.map(\.id)).count == Catalog.themes.count && Catalog.themes.count == 36)
+    check("unieke vaste ids", Set(Catalog.designs.map(\.id)).count == Catalog.designs.count && Set(Catalog.themes.map(\.id)).count == Catalog.themes.count && Catalog.themes.count == 39)
     // Blur speed gate
     func blurCount(_ speed: Double) -> Double { var q = EffectModel(); q.settings.blur = .normal
         for i in 0...30 { q.move(to: CGPoint(x: Double(i) * speed / 120, y: 0), time: Double(i) / 120) }

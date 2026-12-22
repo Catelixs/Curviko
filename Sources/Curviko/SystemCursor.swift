@@ -97,29 +97,78 @@ final class SystemCursor {
         return registerFn(connection, name, true, true, r.size, r.hotspot, r.frames, r.duration, r.images as CFArray, &seed) == 0
     }
 
+    // MARK: Room around the cursor
+
+    /// The cursor on screen without the empty room around it, so trails and blur keep their real size.
+    /// The picture sits in the top left corner, so cutting from the right and the bottom keeps the click point.
+    static func withoutRoom(_ face: CursorFace, pads: Bool = padsCanvas) -> CursorFace {
+        guard pads, face.size.width >= minimumCanvas, face.size.height >= minimumCanvas else { return face }
+        let image = face.image, w = image.width, h = image.height
+        guard w > 0, h > 0, let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let data = ctx.data else { return face }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+        // Memory starts with the top row.
+        var right = 0, bottom = 0
+        for y in 0..<h { for x in 0..<w where px[(y * w + x) * 4 + 3] > 0 { right = max(right, x + 1); bottom = max(bottom, y + 1) } }
+        let side = max(right, bottom)
+        guard side > 0, side < w || side < h, let cut = image.cropping(to: CGRect(x: 0, y: 0, width: min(side, w), height: min(side, h))) else { return face }
+        let scale = face.size.width / CGFloat(w)
+        return CursorFace(image: cut, size: CGSize(width: CGFloat(cut.width) * scale, height: CGFloat(cut.height) * scale), hotspot: face.hotspot)
+    }
+
+    /// On a MacBook Neo with macOS 26 or newer, a replaced cursor smaller than 96 points turns back into the normal
+    /// arrow as soon as another app is in front. Transparent room around the picture keeps it ours. The picture stays
+    /// in the top left corner, so the click point does not move. `CURVIKO_PAD` or the setting "ruimte-om-cursor" forces it on or off.
+    static let padsCanvas: Bool = {
+        if let forced = ProcessInfo.processInfo.environment["CURVIKO_PAD"] { return forced == "1" }
+        if UserDefaults.standard.object(forKey: "ruimte-om-cursor") != nil { return UserDefaults.standard.bool(forKey: "ruimte-om-cursor") }
+        return ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 && needsRoom(model: hardwareModel)
+    }()
+    static let minimumCanvas: CGFloat = 96
+
+    static func needsRoom(model: String) -> Bool { ["Mac17,5"].contains(model) }
+
+    static let hardwareModel: String = {
+        var size = 0
+        guard sysctlbyname("hw.model", nil, &size, nil, 0) == 0, size > 0 else { return "" }
+        var bytes = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("hw.model", &bytes, &size, nil, 0) == 0 else { return "" }
+        return String(cString: bytes)
+    }()
+
+    /// The side in points of what is registered for a design: the design itself, or more with room around it.
+    static func canvas(for design: CursorDesign, pads: Bool = padsCanvas) -> CGFloat {
+        let side = design.size.rounded()
+        return pads ? max(side, minimumCanvas) : side
+    }
+
     /// macOS takes an animation as one tall picture with the first frame on top.
-    private func strip(_ design: CursorDesign, pixels: Int, frames: Int, still: Int) -> CGImage? {
-        guard frames > 1 else { return CursorRenderer.image(for: design, pixels: pixels, frame: still) }
-        guard let ctx = CGContext(data: nil, width: pixels, height: pixels * frames, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+    /// With room around it, every frame sits in the top left corner of a bigger square.
+    static func strip(_ design: CursorDesign, pixels: Int, canvas: Int, frames: Int, still: Int) -> CGImage? {
+        guard frames > 1 || canvas > pixels else { return CursorRenderer.image(for: design, pixels: pixels, frame: still) }
+        guard let ctx = CGContext(data: nil, width: canvas, height: canvas * frames, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
         for i in 0..<frames {
-            guard let image = CursorRenderer.image(for: design, pixels: pixels, frame: i) else { return nil }
-            ctx.draw(image, in: CGRect(x: 0, y: (frames - 1 - i) * pixels, width: pixels, height: pixels))
+            guard let image = CursorRenderer.image(for: design, pixels: pixels, frame: frames > 1 ? i : still) else { return nil }
+            ctx.draw(image, in: CGRect(x: 0, y: (frames - i) * canvas - pixels, width: pixels, height: pixels))
         }
         return ctx.makeImage()
     }
 
     /// Big versions only where they stay affordable: an animation holds up to 24 pictures per size.
-    private static func scales(_ design: CursorDesign) -> [Int] {
-        if CursorRenderer.animation(of: design) != nil { return design.size <= 64 ? [1, 2, 5] : [1, 2] }
-        return design.size <= 64 ? [1, 2, 5, 10] : [1, 2, 5]
+    /// With room around the picture every size costs more, so then one big version less.
+    static func scales(_ design: CursorDesign, pads: Bool = padsCanvas) -> [Int] {
+        let small = design.size <= 64 && !pads
+        if CursorRenderer.animation(of: design) != nil { return small ? [1, 2, 5] : [1, 2] }
+        return small ? [1, 2, 5, 10] : [1, 2, 5]
     }
 
     private func registration(of design: CursorDesign, scales: [Int], animated: Bool) -> Registered? {
-        let timeline = CursorRenderer.animation(of: design), animation = animated ? timeline : nil, side = design.size.rounded()
-        let images = scales.compactMap { strip(design, pixels: Int(side) * $0, frames: animation?.count ?? 1, still: timeline?.still ?? 0) }
+        let timeline = CursorRenderer.animation(of: design), animation = animated ? timeline : nil, side = design.size.rounded(), canvas = Self.canvas(for: design)
+        let images = scales.compactMap { Self.strip(design, pixels: Int(side) * $0, canvas: Int(canvas) * $0, frames: animation?.count ?? 1, still: timeline?.still ?? 0) }
         guard images.count == scales.count else { return nil }
-        return Registered(size: CGSize(width: side, height: side),
+        return Registered(size: CGSize(width: canvas, height: canvas),
                           hotspot: CGPoint(x: min(design.hotspot.x * side, side - 1), y: min(design.hotspot.y * side, side - 1)),
                           frames: UInt(animation?.count ?? 1), duration: animation?.frameDuration ?? 0, images: images)
     }
@@ -138,10 +187,10 @@ final class SystemCursor {
     private static let othersKey = "vervangen-overige"
 
     func applyToOthers(_ design: CursorDesign) {
-        guard isSupported, appliedToOthers != design || read(Self.others[0])?.size.width != CGFloat(design.size.rounded()) else { return }
+        guard isSupported, appliedToOthers != design || read(Self.others[0])?.size.width != Self.canvas(for: design) else { return }
         // There are many, so keep the memory small: no 10x version, and large animations stand still here.
         let moves = CursorRenderer.animation(of: design) != nil && design.size <= 64 && design.play?.mode != .once
-        guard let new = registration(of: design, scales: moves ? [1, 2] : [1, 2, 5], animated: moves) else { return }
+        guard let new = registration(of: design, scales: moves || Self.padsCanvas ? [1, 2] : [1, 2, 5], animated: moves) else { return }
         let isOurs = appliedToOthers != nil || UserDefaults.standard.bool(forKey: Self.othersKey)
         let names = Self.others.filter { keepOriginal($0, isOurs: isOurs) }
         UserDefaults.standard.set(true, forKey: Self.othersKey)
@@ -188,7 +237,7 @@ final class SystemCursor {
         guard isSupported else { return false }
         let targets = names(role)
         // Already in place: switching themes should not draw everything again.
-        if replaced.contains(role), applied[role] == design, let first = targets.first(where: { read($0) != nil }), read(first)?.size.width == CGFloat(design.size.rounded()) { return true }
+        if replaced.contains(role), applied[role] == design, let first = targets.first(where: { read($0) != nil }), read(first)?.size.width == Self.canvas(for: design) { return true }
         // macOS enlarges the cursor when you shake the mouse. The big versions keep it sharp, like Apple's own.
         guard let normal = film(design, scales: Self.scales(design)) else { return false }
         let new = normal.moving
@@ -265,7 +314,7 @@ final class SystemCursor {
         return CursorRole.allCases.first { r in
             guard let c = applied[r], replaced.contains(r) else { return false }
             let side = c.size.rounded()
-            return abs(shown.image.size.width - side) < 0.6 && abs(shown.hotSpot.x - c.hotspot.x * side) < 1.1 && abs(shown.hotSpot.y - c.hotspot.y * side) < 1.1
+            return abs(shown.image.size.width - Self.canvas(for: c)) < 0.6 && abs(shown.hotSpot.x - c.hotspot.x * side) < 1.1 && abs(shown.hotSpot.y - c.hotspot.y * side) < 1.1
         }
     }
 
@@ -351,7 +400,7 @@ final class SystemCursor {
                 for name in targets { _ = setFn?(connection, name, &seed) }
             }
         }
-        if let d = appliedToOthers, read(Self.others[0])?.size.width != CGFloat(d.size.rounded()) {
+        if let d = appliedToOthers, read(Self.others[0])?.size.width != Self.canvas(for: d) {
             appliedToOthers = nil
             applyToOthers(d)
         }
