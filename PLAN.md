@@ -28,14 +28,10 @@
 
 **1.5** Three new themes (Christmas, Fireworks, Summer) and a Seasons group; automatic themes for the seasons and holidays; share a theme as a file and open it with a double click; **Report a problem** with the versions and Mac model filled in; a fix for cursors on the MacBook Neo.
 - 1.5.1: **Open at login** works again when Curviko was opened from another place before; calm when buttons are pressed fast (one update question at a time, one notice window); a kind notice when offline; theme names up to 60 characters.
+- 1.5.2: the page names no longer slide over the name in a narrow window or in Dutch; Dutch "Spoor" instead of "Trail"; the Open Theme button shows its name.
 
 ## Waiting for the next version
-Fixes:
-- The page names in the top bar no longer slide over "Curviko Beta" in a narrow window or in Dutch.
-- Dutch: "Trail" is now "Spoor", the same word Nuviko uses.
-
-New:
-- The button to open a theme file on the Themes page shows its name when there is room.
+Nothing yet.
 
 ## Next
 - More customizing and small details.
