@@ -34,9 +34,27 @@ enum Part: Int, CaseIterable, Identifiable {
         switch self {
         case .cursor: return L("Cursor")
         case .effect: return L("Effect")
-        case .trail: return L("Trail")
+        case .trail: return L("Spoor")
         case .click: return L("Klikken")
         }
+    }
+}
+
+/// Name on the left, pages in the middle, undo on the right. In a narrow window, or with longer Dutch page names,
+/// the pages move right instead of sliding over the name.
+struct TopBarLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(24, +), height: subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: .unspecified)
+        subviews[2].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: .unspecified)
+        let lowest = bounds.minX + sizes[0].width + 12, highest = bounds.maxX - sizes[2].width - 12 - sizes[1].width
+        let x = max(lowest, min(bounds.midX - sizes[1].width / 2, highest))
+        subviews[1].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: .unspecified)
     }
 }
 
@@ -49,23 +67,19 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                // Like the other apps of the family: the name on the left, the pages in the middle.
+            // Like the other apps of the family: the name on the left, the pages in the middle.
+            TopBarLayout {
                 HStack(spacing: 7) {
                     Text("Curviko").font(.system(size: 13, weight: .semibold))
                     Text("Beta").font(.system(size: 10, weight: .semibold)).padding(.horizontal, 5).padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 5).fill(Color.accent.opacity(0.28)))
-                    Spacer()
                 }
-                .padding(.leading, 66).allowsHitTesting(false)
+                .padding(.leading, 46).allowsHitTesting(false)
                 Picker(L("Pagina"), selection: $page) { ForEach(Page.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().controlSize(.large).fixedSize().tourSpot(.tabs)
-                HStack {
-                    Spacer()
-                    Button { store.undo() } label: { Image(systemName: "arrow.uturn.backward").font(.title3) }
-                        .buttonStyle(.borderless).keyboardShortcut("z").disabled(!store.canUndo)
-                        .help(L("Maak ongedaan (⌘Z)")).accessibilityLabel(L("Maak ongedaan"))
-                }
+                Button { store.undo() } label: { Image(systemName: "arrow.uturn.backward").font(.title3) }
+                    .buttonStyle(.borderless).keyboardShortcut("z").disabled(!store.canUndo)
+                    .help(L("Maak ongedaan (⌘Z)")).accessibilityLabel(L("Maak ongedaan"))
             }
             .padding(.horizontal, 20).frame(height: 52)
             Divider()
@@ -197,8 +211,12 @@ struct ThemesView: View {
                     Chip(title: L("Van jou"), on: shelf == .own) { shelf = .own }
                     ForEach(Array(Catalog.groups.enumerated()), id: \.offset) { i, g in Chip(title: L(g.title), on: shelf == .group(i)) { shelf = .group(i) } }
                     Spacer(minLength: 0)
-                    Button { opening = true } label: { Label(L("Thema openen…"), systemImage: "square.and.arrow.down") }
-                        .buttonStyle(.borderless).labelStyle(.iconOnly).help(L("Een thema openen dat iemand je stuurde")).accessibilityLabel(L("Thema openen…"))
+                    // With words when there is room: only an icon was easy to miss.
+                    ViewThatFits {
+                        Button { opening = true } label: { Label(L("Thema openen…"), systemImage: "square.and.arrow.down").fixedSize() }
+                        Button { opening = true } label: { Label(L("Thema openen…"), systemImage: "square.and.arrow.down").labelStyle(.iconOnly) }
+                    }
+                    .buttonStyle(.borderless).help(L("Een thema openen dat iemand je stuurde")).accessibilityLabel(L("Thema openen…"))
                 }
                 let list = shown
                 if list.isEmpty {
@@ -286,7 +304,7 @@ private struct Hero: View {
     /// The present look in a few words.
     var summary: String {
         let e = shownEffects
-        let parts = [e.blur == .off ? nil : "Motion blur", e.trail == .none ? nil : L("Trail") + ": " + e.trail.title, e.click == .none ? nil : L("Klik") + ": " + e.click.title].compactMap { $0 }
+        let parts = [e.blur == .off ? nil : "Motion blur", e.trail == .none ? nil : L("Spoor") + ": " + e.trail.title, e.click == .none ? nil : L("Klik") + ": " + e.click.title].compactMap { $0 }
         return parts.isEmpty ? L("Zonder effecten") : parts.joined(separator: " · ")
     }
 }
@@ -891,7 +909,7 @@ struct TrailView: View {
 
     var body: some View {
         let e = store.effects, face = store.tileFace, loose = [.comet, .sparkles, .stars, .bubbles, .emoji, .image].contains(e.trail)
-        Panel(title: "Trail", info: .trail) {
+        Panel(title: L("Spoor"), info: .trail) {
             LazyVGrid(columns: tileColumns, spacing: 10) {
                 ForEach(TrailStyle.drawn) { style in
                     EffectTile(title: style.title, effects: changed(e) { $0.trail = style; $0.blur = .off; $0.click = .none }, face: face,
@@ -919,7 +937,7 @@ struct TrailView: View {
                 if ![.ghosts, .emoji, .image].contains(e.trail) {
                     SettingRow(title: L("Regenboog")) { Toggle(L("Regenboog"), isOn: store.bind(\.rainbow)).toggleStyle(.switch).controlSize(.small) }
                     if !e.rainbow {
-                        SettingRow(title: L("Eigen trailkleuren")) {
+                        SettingRow(title: L("Eigen spoorkleuren")) {
                             ColorPicker(L("Beginkleur"), selection: store.color(\.trailStart), supportsOpacity: false)
                             ColorPicker(L("Eindkleur"), selection: store.color(\.trailEnd), supportsOpacity: false)
                         }

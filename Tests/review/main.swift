@@ -18,13 +18,13 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
         try! rep.representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent(n)); win.close() }
     shot(ContentView(store: store, page: .buddies), 900, 660, "6-buddies-off.png")
     store.buddy.isOn = true; store.buddy.kind = .starbear; store.buddy.add(.owl); store.buddy.add(.fox)
-    shot(ContentView(store: store, page: .buddies), 900, 660, "6-buddies.png"); shot(ContentView(store: store, page: .buddies), 780, 480, "6-buddies-small.png", dark: true)
+    shot(ContentView(store: store, page: .buddies), 900, 660, "6-buddies.png"); shot(ContentView(store: store, page: .buddies), 920, 480, "6-buddies-small.png", dark: true)
     store.prefs.language = .dutch; shot(ContentView(store: store, page: .buddies), 900, 660, "6-buddies-nl.png"); store.prefs.language = .english
     shot(ContentView(store: store, page: .themes), 900, 1400, "1-themes.png")
     store.apply(store.themes[2]); store.toggleFavorite(store.themes[5])
-    shot(ContentView(store: store, page: .themes), 900, 660, "1-themes-window.png"); shot(ContentView(store: store, page: .themes), 780, 480, "1-themes-small.png", dark: true)
+    shot(ContentView(store: store, page: .themes), 900, 660, "1-themes-window.png"); shot(ContentView(store: store, page: .themes), 920, 480, "1-themes-small.png", dark: true)
     shot(ContentView(store: store, page: .customize), 900, 660, "2-window.png"); shot(ContentView(store: store, page: .customize, part: .trail), 900, 660, "2-window-dark.png", dark: true)
-    store.prefs.language = .dutch; shot(ContentView(store: store, page: .customize), 780, 480, "2-small-nl.png"); store.prefs.language = .english
+    store.prefs.language = .dutch; shot(ContentView(store: store, page: .customize), 920, 480, "2-small-nl.png"); store.prefs.language = .english
     shot(VStack { TryStage(store: store, isLow: false, save: {}, ground: .busy); TryStage(store: store, isLow: true, save: {}, ground: .busy) }.padding(20), 900, 320, "2-busy.png")
     do { let keep = store.effects
         func file(_ p: EffectArt.Place) -> URL { let u = out.appendingPathComponent("voorbeeld-\(p.rawValue).png"); try! ArtFiles.example(p)!.write(to: u); return u }

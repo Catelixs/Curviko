@@ -63,7 +63,7 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         "Uit": "Off", "Subtiel": "Subtle", "Normaal": "Normal", "Sterk": "Strong",
         "Vervaagt je cursor bij snelle bewegingen, zoals in een film.": "Blurs your cursor during fast movement, like in a film.",
         "Geen": "None", "Lint": "Ribbon", "Stippen": "Dots", "Schaduw": "Shadow", "Vonken": "Sparks", "Lengte": "Length", "Dikte": "Thickness", "Zichtbaarheid": "Opacity",
-        "Eigen trailkleuren": "Custom trail colours", "Beginkleur": "Start colour", "Eindkleur": "End colour", "Golf": "Pulse", "Spetter": "Burst",
+        "Eigen spoorkleuren": "Custom trail colours", "Beginkleur": "Start colour", "Eindkleur": "End colour", "Golf": "Pulse", "Spetter": "Burst",
         "Effect bij het klikken": "Click effect", "Eigen klikkleur": "Custom click colour", "Klikkleur": "Click colour", "Kies een andere emoji": "Choose another emoji",
         "Andere afbeelding als je klikt": "Another picture when you click", "Je cursor wisselt zolang je de muisknop indrukt.": "Your cursor changes while you hold the mouse button.",
         "Kies eerst bij stap 1 een eigen cursor.": "First choose a cursor of your own in step 1.", "Verwijder klikbeeld": "Remove click picture", "Bewegen": "Moving", "Klik": "Click",
@@ -187,7 +187,7 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         "Gebruik twee van ⌃ ⌥ ⇧ ⌘, of een F-toets.": "Use two of ⌃ ⌥ ⇧ ⌘, or an F key.",
         // Menus and messages
         "Curviko openen…": "Open Curviko…", "Curviko pauzeren": "Pause Curviko", "Wijzig": "Edit", "Knip": "Cut", "Kopieer": "Copy", "Plak": "Paste", "Selecteer alles": "Select All", "Venster": "Window", "Sluit": "Close",
-        "Niet gelukt om te lezen": "Could not read", "macOS accepteerde deze cursor niet": "macOS did not accept this cursor", "Opslaan mislukt": "Saving failed", "Automatisch starten aanpassen mislukt": "Could not change open at login",
+        "Niet gelukt om te lezen": "Could not read", "macOS accepteerde deze cursor niet": "macOS did not accept this cursor", "Opslaan mislukt": "Saving failed", "Spoor": "Trail", "Automatisch starten aanpassen mislukt": "Could not change open at login",
         // 1.1
         "Komeet": "Comet",
         "Sterren": "Stars",
