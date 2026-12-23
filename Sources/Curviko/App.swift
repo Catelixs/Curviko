@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private let buddy = BuddyEngine()
     private lazy var automator = Automator(store)
     private var frontTimer: Timer?
+    private var checkTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let id = Bundle.main.bundleIdentifier,
@@ -350,8 +351,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
         store.isPaused = store.pausedByKey || store.prefs.pausedApps.contains(front)
         // Another app in front: make sure it shows our cursor and not macOS's own.
+        // One check after the last switch, also when someone flips through apps quickly.
+        checkTimer?.invalidate()
         let check = Timer(timeInterval: 0.3, repeats: false) { _ in MainActor.assumeIsolated { SystemCursor.shared.reassert() } }
         RunLoop.main.add(check, forMode: .common)
+        checkTimer = check
         // A theme means drawing new cursors, so not for apps you only pass by.
         frontTimer?.invalidate()
         let t = Timer(timeInterval: 0.15, repeats: false) { [weak self] _ in

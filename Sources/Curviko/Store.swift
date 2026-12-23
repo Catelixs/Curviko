@@ -540,7 +540,7 @@ final class Store: ObservableObject {
 
     func saveTheme(named name: String) {
         var t = current
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let trimmed = Self.themeName(name)
         t.name = trimmed.isEmpty ? L("Mijn thema") : trimmed
         state.themes.append(t)
         base = t.id
@@ -557,8 +557,13 @@ final class Store: ObservableObject {
         save()
     }
 
+    /// The same limit as a theme from a file: a pasted page of text stays a name that fits in a tile and the menu.
+    static func themeName(_ name: String) -> String {
+        String(name.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)).trimmingCharacters(in: .whitespaces)
+    }
+
     func rename(_ theme: Theme, to name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let trimmed = Self.themeName(name)
         guard !trimmed.isEmpty, let i = state.themes.firstIndex(where: { $0.id == theme.id }) else { return }
         state.themes[i].name = trimmed
         save()
@@ -1028,13 +1033,40 @@ final class Store: ObservableObject {
         }
     }
 
+    /// macOS ties a login item to the place the app was first registered from. When that copy is gone (an older build,
+    /// the dmg, Downloads), `register()` fails with "Operation not permitted" for an app without a Developer ID.
+    /// Then Curviko falls back to a small launch agent that opens it at login, which works from any place.
+    static var loginAgent: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/LaunchAgents/io.github.catelixs.curviko.login.plist")
+    }
+
+    static func writeLoginAgent() throws {
+        let plist: [String: Any] = [
+            "Label": "io.github.catelixs.curviko.login",
+            "ProgramArguments": ["/usr/bin/open", "-b", Bundle.main.bundleIdentifier ?? "io.github.catelixs.curviko"],
+            "RunAtLoad": true,
+            "LimitLoadToSessionType": "Aqua",
+        ]
+        try FileManager.default.createDirectory(at: loginAgent.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: loginAgent, options: .atomic)
+    }
+
     var launchAtLogin: Bool {
-        get { SMAppService.mainApp.status == .enabled }
+        get { SMAppService.mainApp.status == .enabled || FileManager.default.fileExists(atPath: Self.loginAgent.path) }
         set {
-            do { if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } } catch {
+            defer { objectWillChange.send() }
+            if !newValue {
+                try? FileManager.default.removeItem(at: Self.loginAgent)
+                if SMAppService.mainApp.status != .notRegistered { try? SMAppService.mainApp.unregister() }
+                return
+            }
+            // Switched off by the user in System Settings: only they can switch it on there again.
+            if SMAppService.mainApp.status == .requiresApproval { return SMAppService.openSystemSettingsLoginItems() }
+            if (try? SMAppService.mainApp.register()) != nil { try? FileManager.default.removeItem(at: Self.loginAgent); return }
+            do { try Self.writeLoginAgent() } catch {
                 message = L("Automatisch starten aanpassen mislukt") + ": " + error.localizedDescription
             }
-            objectWillChange.send()
         }
     }
 }

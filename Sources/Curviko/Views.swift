@@ -1243,9 +1243,10 @@ struct SettingsView: View {
                     } else if let new = store.newVersion {
                         Button(String(format: L("Bijwerken naar %@"), new.version)) { store.installUpdate() }.buttonStyle(.borderedProminent)
                     } else {
-                        Button(L("Zoek naar updates")) { store.checkNow() }
+                        Button(L("Zoek naar updates")) { store.checkNow() }.disabled(store.updateNote == L("Zoeken…"))
                     }
                 }
+                OfflineNotice(.updates, dutch: !Language.isEnglish)
                 Toggle(isOn: pref(\.checkForUpdates)) {
                     Text(L("Elke dag naar updates zoeken"))
                     Text(L("Vraagt GitHub alleen wat de nieuwste versie is. Er gaat niets over jou of je Mac mee."))

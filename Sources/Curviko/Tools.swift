@@ -322,24 +322,31 @@ enum Notice {
 
     static func show(_ text: String, _ symbol: String) {
         timer?.invalidate()
-        window?.orderOut(nil)
         let view = NSHostingView(rootView: Label(text, systemImage: symbol).font(.title3.weight(.medium)).padding(.horizontal, 20).padding(.vertical, 12)
             .background(.regularMaterial, in: Capsule()).fixedSize())
         let size = view.fittingSize, p = NSEvent.mouseLocation
         let area = (NSScreen.screens.first { NSMouseInRect(p, $0.frame, false) } ?? NSScreen.screens.first)?.visibleFrame ?? .zero
-        let w = NSWindow(contentRect: CGRect(x: area.midX - size.width / 2, y: area.minY + 90, width: size.width, height: size.height), styleMask: .borderless, backing: .buffered, defer: false)
-        w.isReleasedWhenClosed = false
-        w.isOpaque = false
-        w.backgroundColor = .clear
-        w.ignoresMouseEvents = true
-        w.level = .statusBar
-        w.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        let frame = CGRect(x: area.midX - size.width / 2, y: area.minY + 90, width: size.width, height: size.height)
+        // One window, used again while it is showing: pressing a shortcut many times made a new window every time.
+        let w = window ?? {
+            let w = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+            w.isReleasedWhenClosed = false
+            w.isOpaque = false
+            w.backgroundColor = .clear
+            w.ignoresMouseEvents = true
+            w.level = .statusBar
+            w.animationBehavior = .none
+            w.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+            return w
+        }()
         w.contentView = view
+        w.setFrame(frame, display: false)
         w.orderFrontRegardless()
         window = w
         let t = Timer(timeInterval: 1.3, repeats: false) { _ in
             MainActor.assumeIsolated {
                 window?.orderOut(nil)
+                window?.close()
                 window = nil
             }
         }

@@ -44,7 +44,16 @@ enum Updater {
         check { if case let .newer(release) = $0 { completion(release) } }
     }
 
-    static func check(_ completion: @escaping @MainActor (Result) -> Void) {
+    /// Everyone who asked while the question was on its way gets the same answer.
+    @MainActor private static var waiting: [@MainActor (Result) -> Void] = []
+    /// An answer stays good for a minute, so pressing "Check" again and again asks GitHub once
+    /// (GitHub allows 60 questions an hour).
+    @MainActor private static var recent: (time: Double, result: Result)?
+
+    @MainActor static func check(_ completion: @escaping @MainActor (Result) -> Void) {
+        if let recent, ProcessInfo.processInfo.systemUptime - recent.time < 60 { return completion(recent.result) }
+        waiting.append(completion)
+        guard waiting.count == 1 else { return }
         var request = URLRequest(url: latest, timeoutInterval: 15)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("Curviko", forHTTPHeaderField: "User-Agent")
@@ -53,9 +62,15 @@ enum Updater {
             let release = (response as? HTTPURLResponse)?.statusCode == 200 ? data.flatMap(release) : nil
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    guard let release else { return completion(.failed) }
-                    UserDefaults.standard.set(Date(), forKey: lastCheckKey)
-                    completion(isNewer(release.version, than: version) ? .newer(release) : .upToDate)
+                    let result: Result
+                    if let release {
+                        UserDefaults.standard.set(Date(), forKey: lastCheckKey)
+                        result = isNewer(release.version, than: version) ? .newer(release) : .upToDate
+                        recent = (ProcessInfo.processInfo.systemUptime, result)
+                    } else { result = .failed }
+                    let all = waiting
+                    waiting = []
+                    all.forEach { $0(result) }
                 }
             }
         }.resume()
@@ -136,12 +151,15 @@ enum Updater {
 extension Store {
     /// The daily check: quiet, without pop-ups.
     func checkDaily() {
+        guard NuvikoOnline.shared.isOnline else { return }
         Updater.checkDaily(enabled: prefs.checkForUpdates) { [weak self] in self?.newVersion = $0 }
     }
 
     /// "Check now" in Settings and the menu.
     func checkNow() {
         guard !isUpdating else { return }
+        // Offline the notice in Settings says so; asking would only end in an error.
+        guard NuvikoOnline.shared.isOnline else { updateNote = nil; return }
         updateNote = L("Zoeken…")
         Updater.check { [weak self] result in
             guard let self else { return }
@@ -160,7 +178,7 @@ extension Store {
 
     /// Downloads, checks and installs the new version, then restarts. Your cursors and settings stay.
     func installUpdate() {
-        guard let release = newVersion, !isUpdating else { return }
+        guard let release = newVersion, !isUpdating, NuvikoOnline.shared.isOnline else { return }
         // Restarting closes the editor, and what you were making would be lost.
         if NSApp.windows.contains(where: { $0.attachedSheet != nil }) {
             message = L("Sluit eerst de editor, dan kan Curviko bijwerken.")

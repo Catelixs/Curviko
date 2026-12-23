@@ -27,6 +27,7 @@
 - 1.4.1: the same top bar as the other apps of the family, a link with Nuviko, a DMG window that explains the first start, British English throughout.
 
 **1.5** Three new themes (Christmas, Fireworks, Summer) and a Seasons group; automatic themes for the seasons and holidays; share a theme as a file and open it with a double click; **Report a problem** with the versions and Mac model filled in; a fix for cursors on the MacBook Neo.
+- 1.5.1: **Open at login** works again when Curviko was opened from another place before; calm when buttons are pressed fast (one update question at a time, one notice window); a kind notice when offline; theme names up to 60 characters.
 
 ## Next
 - More customizing and small details.
