@@ -401,7 +401,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             holder.submenu = m
             main.addItem(holder)
         }
-        sub("Curviko", [NSMenuItem(title: L("Stop Curviko"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")])
+        let hideOthers = NSMenuItem(title: L("Verberg andere"), action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+        hideOthers.keyEquivalentModifierMask = [.command, .option]
+        sub("Curviko", [
+            NSMenuItem(title: L("Over Curviko"), action: #selector(showAbout), keyEquivalent: ""),
+            .separator(),
+            NSMenuItem(title: L("Instellingen…"), action: #selector(showSettings), keyEquivalent: ","),
+            .separator(),
+            NSMenuItem(title: L("Verberg Curviko"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"),
+            hideOthers,
+            .separator(),
+            NSMenuItem(title: L("Stop Curviko"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"),
+        ])
         sub(L("Wijzig"), [
             NSMenuItem(title: L("Knip"), action: #selector(NSText.cut(_:)), keyEquivalent: "x"),
             NSMenuItem(title: L("Kopieer"), action: #selector(NSText.copy(_:)), keyEquivalent: "c"),
@@ -465,6 +476,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func toggleEffects() { store.effects.enabled.toggle() }
     @objc private func quit() { NSApp.terminate(nil) }
     @objc private func installUpdate() { store.installUpdate() }
+
+    @objc private func showAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: NSAttributedString(string: L("Gratis en open source. Onderdeel van de Catelixs-familie."))])
+    }
+    @objc func showSettings() {
+        showWindow()
+        Tour.shared.page = .settings
+    }
 
     @objc func showWindow() {
         if window == nil {
