@@ -1318,8 +1318,7 @@ struct SettingsView: View {
         .alert(L("Importeren vervangt alles"), isPresented: $confirmsImport) {
             Button(L("Importeer"), role: .destructive) { if let replacing {
                     // A huge file would only fill the memory; a real backup is far smaller.
-                    let size = (try? replacing.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-                    if size < 500_000_000, let data = try? Data(contentsOf: replacing) { store.restore(from: data) } else { store.message = L("Dit bestand is geen reservekopie van Curviko.") }
+                    if let data = SafeRead.data(replacing, max: 500_000_000 - 1) { store.restore(from: data) } else { store.message = L("Dit bestand is geen reservekopie van Curviko.") }
                 } }
             Button(L("Annuleer"), role: .cancel) {}
         } message: { Text(L("Je huidige cursors, thema's en instellingen worden vervangen.")) }

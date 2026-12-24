@@ -122,8 +122,7 @@ extension Store {
     func importTheme(_ url: URL) -> Bool {
         let open = url.startAccessingSecurityScopedResource()
         defer { if open { url.stopAccessingSecurityScopedResource() } }
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        guard size < ThemeFile.maxBytes, let data = try? Data(contentsOf: url) else { message = L("Niet gelukt om te lezen") + ": " + url.lastPathComponent; return false }
+        guard let data = SafeRead.data(url, max: ThemeFile.maxBytes - 1) else { message = L("Niet gelukt om te lezen") + ": " + url.lastPathComponent; return false }
         guard let o = ThemeFile.read(data) else { message = L("Dit bestand is geen thema van Curviko."); return false }
         keep(o)
         return true

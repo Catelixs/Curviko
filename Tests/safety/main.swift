@@ -31,6 +31,32 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     check("rommel als reservekopie: nette melding", store.message != nil)
     try? fm.removeItem(at: outside)
 
+    // Huge files, also behind a link or as a device: refused without reading them into memory.
+    let big = fm.temporaryDirectory.appendingPathComponent("curviko-groot-\(getpid())")
+    fm.createFile(atPath: big.path, contents: nil); if let h = try? FileHandle(forWritingTo: big) { try? h.truncate(atOffset: 700_000_000); try? h.close() }
+    func link(_ name: String, to target: String) -> URL { let u = fm.temporaryDirectory.appendingPathComponent("\(getpid())-" + name); try? fm.removeItem(at: u); try? fm.createSymbolicLink(atPath: u.path, withDestinationPath: target); return u }
+    func peak() -> Int { var r = rusage(); getrusage(RUSAGE_SELF, &r); return r.ru_maxrss }
+    let before = peak()
+    for target in [big.path, "/dev/zero"] {
+        store.message = nil; check("groot thema via link geweigerd (\(target.hasSuffix("zero") ? "apparaat" : "700 MB"))", !store.importTheme(link("t.curvikotheme", to: target)) && store.message != nil)
+        store.message = nil; if case .failed = store.openBuddy(link("b.curvikobuddy", to: target)) { check("grote buddy via link geweigerd", store.message != nil) } else { check("grote buddy via link geweigerd", false) }
+        store.message = nil; check("grote cursor via link geweigerd", store.readFiles([link("c.png", to: target)], for: .arrow).isEmpty)
+        check("groot effect-plaatje via link geweigerd", !store.addArt([link("a.png", to: target)], for: .trail))
+        check("groot klikgeluid via link geweigerd", ClickSound.add(link("s.wav", to: target)) == nil)
+    }
+    check("grote cursor zonder link geweigerd", store.readFiles([big], for: .arrow).isEmpty)
+    check("niets groots in het geheugen gelezen: +\((peak() - before) / 1_048_576) MB", peak() - before < 150_000_000)
+    try? fm.removeItem(at: big)
+
+    // A link that another program put in Curviko's own folder: writing replaces the link, it never writes through it.
+    let victim = fm.temporaryDirectory.appendingPathComponent("curviko-slachtoffer-\(getpid())")
+    try? Data("blijf".utf8).write(to: victim)
+    let planted = ImageFiles.url("geplant.png"); try? fm.removeItem(at: planted)
+    try? fm.createSymbolicLink(at: planted, withDestinationURL: victim)
+    try? ImageFiles.write(Data("nieuw".utf8), "geplant.png")
+    check("schrijven volgt geen link in de eigen map", (try? String(contentsOf: victim, encoding: .utf8)) == "blijf")
+    try? fm.removeItem(at: victim); ImageFiles.delete("geplant.png")
+
     // The log: private paths become "~", it stays small, and what the user is told is in it.
     Log.flush(); try? fm.removeItem(at: Log.file)
     Log.error("kapot: " + fm.homeDirectoryForCurrentUser.path + "/Geheim/bestand.json\nnieuwe regel")

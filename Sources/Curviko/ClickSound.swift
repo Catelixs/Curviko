@@ -20,7 +20,7 @@ enum ClickSound {
 
     /// Copies a sound into the app's folder.
     static func add(_ url: URL) -> String? {
-        guard let data = try? Data(contentsOf: url), data.count < 5_000_000, NSSound(data: data) != nil else { return nil }
+        guard let data = SafeRead.data(url, max: 5_000_000 - 1), NSSound(data: data) != nil else { return nil }
         let file = UUID().uuidString + "." + (url.pathExtension.isEmpty ? "snd" : url.pathExtension.lowercased())
         return (try? ImageFiles.write(data, file)) == nil ? nil : file
     }

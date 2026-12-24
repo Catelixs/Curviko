@@ -24,6 +24,20 @@ enum AppFolders {
     }
 }
 
+/// Reads a file somebody chose or dropped, but never more than `max` bytes. The size of a link is not the size of what it
+/// points to, so it follows links first; folders, devices and pipes are refused, and a file that grows meanwhile still stops at `max`.
+enum SafeRead {
+    static func data(_ url: URL, max: Int) -> Data? {
+        let real = url.resolvingSymlinksInPath()
+        guard let v = try? real.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]), v.isRegularFile == true, (v.fileSize ?? 0) <= max,
+              let handle = try? FileHandle(forReadingFrom: real) else { return nil }
+        defer { try? handle.close() }
+        // Nothing comes back for an empty file: there is nothing to use in it anyway.
+        guard let data = try? handle.read(upToCount: max + 1), data.count <= max else { return nil }
+        return data
+    }
+}
+
 enum ImageFiles {
     private static let cache = NSCache<NSString, CGImage>()
 
@@ -100,7 +114,8 @@ enum ImageFiles {
     }
     static var all: [String] { (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter { !$0.hasPrefix(".") } ?? [] }
     static func read(_ file: String) -> Data? { try? Data(contentsOf: url(file)) }
-    static func write(_ data: Data, _ file: String) throws { try data.write(to: url(file)) }
+    /// Atomic: a link someone put in the folder is replaced, never written through.
+    static func write(_ data: Data, _ file: String) throws { try data.write(to: url(file), options: .atomic) }
 
     static func load(_ file: String) -> CGImage? {
         if let hit = cache.object(forKey: file as NSString) { return hit }
@@ -160,15 +175,18 @@ enum ImageFiles {
 
     /// Copies a picture into the app's folder: an animation as it is, anything else as PNG.
     /// A Windows .cur file is already a cursor and keeps its hotspot; other pictures become a sticker with an arrow.
-    static func importDesign(from url: URL) -> CursorDesign? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
+    /// The biggest picture or cursor file we read; real cursors are far smaller.
+    static let maxImportBytes = 50_000_000
+
+    static func importDesign(from url: URL, max: Int = maxImportBytes) -> CursorDesign? {
+        guard let data = SafeRead.data(url, max: max) else { return nil }
         let name = url.deletingPathExtension().lastPathComponent
         if data.starts(with: Data("RIFF".utf8)), let ani = importAni(data, name: name) { return ani }
         guard let image = decode(data) else { return nil }
         let isCursor = url.pathExtension.lowercased() == "cur"
         if let src = CGImageSourceCreateWithData(data as CFData, nil), isAnimated(src) {
             let file = UUID().uuidString + ".gif"
-            guard (try? data.write(to: folder.appendingPathComponent(file))) != nil else { return nil }
+            guard (try? data.write(to: folder.appendingPathComponent(file), options: .atomic)) != nil else { return nil }
             return .sticker(name, .file(file))
         }
         let file = UUID().uuidString + ".png"
@@ -768,8 +786,7 @@ final class Store: ObservableObject {
     func addArt(_ urls: [URL], for place: EffectArt.Place) -> Bool {
         var failed: [String] = [], added: EffectArt?
         for url in urls {
-            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-            guard size <= ArtFiles.maxBytes, let d = ImageFiles.importDesign(from: url), let file = d.files.first else { failed.append(url.lastPathComponent); continue }
+            guard let d = ImageFiles.importDesign(from: url, max: ArtFiles.maxBytes), let file = d.files.first else { failed.append(url.lastPathComponent); continue }
             guard ArtFiles.load(file) != nil else { ImageFiles.delete(file); failed.append(url.lastPathComponent); continue }
             let new = EffectArt(name: d.name, file: file, place: place)
             state.art.append(new)

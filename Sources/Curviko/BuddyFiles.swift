@@ -174,8 +174,7 @@ extension Store {
         defer { if open { url.stopAccessingSecurityScopedResource() } }
         let name = url.deletingPathExtension().lastPathComponent
         // A huge file would only fill the memory: a buddy or its pictures are far smaller.
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        guard size < 100_000_000, let data = try? Data(contentsOf: url) else { message = L("Niet gelukt om te lezen") + ": " + url.lastPathComponent; return .failed }
+        guard let data = SafeRead.data(url, max: 100_000_000 - 1) else { message = L("Niet gelukt om te lezen") + ": " + url.lastPathComponent; return .failed }
         if url.pathExtension.lowercased() == BuddyFile.ending {
             guard let b = BuddyFile.read(data) else { message = L("Dit bestand is geen buddy van Curviko."); return .failed }
             keep(b)

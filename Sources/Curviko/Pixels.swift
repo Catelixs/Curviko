@@ -147,7 +147,7 @@ struct PixelFrames: Codable, Hashable {
     }
 
     @MainActor init?(url: URL, side: Int) {
-        guard let data = try? Data(contentsOf: url), let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        guard let data = SafeRead.data(url, max: ImageFiles.maxImportBytes), let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         if let a = ImageFiles.animation(from: src) {
             self.init(a.frames.compactMap { PixelArt($0, side: side) }, perSecond: min(max(1 / a.frameDuration, 1), 24))
         } else {
