@@ -99,7 +99,6 @@ struct ContentView: View {
         .overlayPreferenceValue(TourSpots.self) { TourView(spots: $0) }
         .background(ThemeBackground(style: UIStyle(store.prefs, dark: scheme == .dark)))
         .onChange(of: tour.page) { _, new in if let new { page = new; tour.page = nil } }
-        .onAppear { if let new = tour.page { page = new; tour.page = nil } }  // a page asked for before the window existed (⌘,)
         .onAppear { if let new = tour.page { page = new; tour.page = nil } }
         // A new language reaches every text this way.
         .id(store.prefs.language)
