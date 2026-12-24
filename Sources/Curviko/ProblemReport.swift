@@ -17,24 +17,26 @@ enum ProblemReport {
         """
     }
 
+    /// The bug form on GitHub (`.github/ISSUE_TEMPLATE/bug.yml`), with the facts already filled in.
     static func url(kind: String) -> URL {
-        let body = """
-        **What happened?**
-
-
-        **What did you expect?**
-
-
-        **Does it happen in every app, or only in some?**
-
-
-        ---
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        var mac = "Intel"
+        #if arch(arm64)
+        mac = "Apple Silicon (M1 or newer)"
+        #endif
+        let more = """
         \(facts(kind: kind))
 
         Want to help more? Settings → Log file → Show in Finder, and drag Curviko.log here. Look at it first: it only says what went wrong.
         """
         var c = URLComponents(string: "https://github.com/\(Updater.repository)/issues/new")!
-        c.queryItems = [URLQueryItem(name: "body", value: body)]
+        c.queryItems = [
+            URLQueryItem(name: "template", value: "bug.yml"),
+            URLQueryItem(name: "version", value: Updater.version),
+            URLQueryItem(name: "macos", value: "macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"),
+            URLQueryItem(name: "mac", value: mac),
+            URLQueryItem(name: "more", value: more),
+        ]
         return c.url ?? URL(string: "https://github.com/\(Updater.repository)/issues")!
     }
 }

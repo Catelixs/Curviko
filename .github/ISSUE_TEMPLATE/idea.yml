@@ -1,0 +1,32 @@
+name: "💡 Idea"
+description: "Something Curviko could do, or do better: a cursor, effect, buddy or tool. Nederlands mag ook."
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      placeholder: "It would be nice if Curviko…"
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part is it about?
+      options:
+        - Cursors and themes
+        - Trail, blur or click effects
+        - Buddies
+        - Tools
+        - Automatic
+        - The Curviko window
+        - Something new
+    validations:
+      required: false
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?
+      description: What would it make easier or more fun? This helps us more than anything.
+    validations:
+      required: false

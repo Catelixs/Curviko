@@ -1,0 +1,97 @@
+name: "🐞 Something doesn't work"
+description: "Curviko does something wrong, crashes, or a cursor, trail or buddy looks wrong. Nederlands mag ook."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for letting us know! A few short questions help us find it quickly.
+        Tip: **Settings → Curviko is still in beta → Report a problem** in Curviko fills in the facts for you.
+        *Je mag ook in het Nederlands schrijven.*
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: "I chose the Neon theme, and in Safari my cursor went back to the normal arrow…"
+    validations:
+      required: true
+  - type: input
+    id: theme
+    attributes:
+      label: Which theme or cursor?
+      description: The name under "In use now" on the Themes page, or "my own cursor", "pixel art", "GIF"…
+      placeholder: "Neon"
+    validations:
+      required: false
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - The cursor itself
+        - Trail, blur or click effect
+        - Buddies
+        - Tools (spotlight, highlight, find my cursor…)
+        - Automatic (per app, time of day…)
+        - The Curviko window or settings
+        - Updating or installing
+        - Something else
+    validations:
+      required: false
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - In every app
+        - Only in some apps (please name them above)
+        - Only in full-screen apps
+        - Only on a second screen
+        - I don't know
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Curviko version
+      description: In Curviko under Settings → About Curviko.
+      placeholder: "1.6.0"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Apple menu → About This Mac.
+      placeholder: "macOS 26.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: mac
+    attributes:
+      label: Mac
+      options:
+        - Apple Silicon (M1 or newer)
+        - Intel
+        - I don't know
+    validations:
+      required: true
+  - type: dropdown
+    id: screens
+    attributes:
+      label: How many screens?
+      options:
+        - One
+        - Two or more
+    validations:
+      required: false
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshot, log or anything else
+      description: |
+        Drag a screenshot here if you have one. The log helps too: Settings → Log file → Show in Finder, then drag Curviko.log here (look at it first: it only says what went wrong).
+        Please leave out private things such as your name or passwords.
+    validations:
+      required: false

@@ -122,7 +122,10 @@ MainActor.assumeIsolated {
     let facts = ProblemReport.facts(kind: store.cursorKind)
     check("melding: versie, macOS, model \(store.cursorKind)", facts.contains("macOS: ") && facts.contains(SystemCursor.hardwareModel) && !facts.contains(NSUserName()) && !facts.contains(NSHomeDirectory()))
     let u = ProblemReport.url(kind: "theme").absoluteString
-    check("melding opent een nieuw issue", u.hasPrefix("https://github.com/Catelixs/Curviko/issues/new?body=") && !u.contains(" "))
+    check("melding opent het formulier", u.hasPrefix("https://github.com/Catelixs/Curviko/issues/new?template=bug.yml&version=") && u.contains("&macos=macOS") && u.contains("&more=") && !u.contains(" "))
+    // Every field the link fills in is in the form, with the same id (run from the project folder, as Tests/run.sh does).
+    let form = (try? String(contentsOfFile: ".github/ISSUE_TEMPLATE/bug.yml", encoding: .utf8)) ?? ""
+    check("formulier heeft de velden van de link", ["version", "macos", "mac", "more"].allSatisfy { form.contains("id: \($0)\n") } && form.contains("- Apple Silicon (M1 or newer)"))
 }
 print(fails == 0 ? "ALLES GOED" : "MISLUKT \(fails)")
 exit(fails == 0 ? 0 : 1)
