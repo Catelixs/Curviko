@@ -155,6 +155,16 @@ MainActor.assumeIsolated {
     store.sweep()
     let used = Set(ImageFiles.all)
     check("geen losse bestanden na opruimen: \(used.count) bestanden, \(store.state.designs.count) eigen cursors, \(store.state.art.count) plaatjes", used.count <= store.state.designs.count * 3 + store.state.art.count + 2)
+    // The log: thousands of lines from many threads at once, and the coffee note clicked away 50 times.
+    let tLog = CACurrentMediaTime()
+    DispatchQueue.concurrentPerform(iterations: 8) { i in for n in 0..<1500 { Log.warning("stress \(i)-\(n) " + String(repeating: "x", count: 80)) } }
+    Log.flush()
+    let logSize = (try? FileManager.default.attributesOfItem(atPath: Log.file.path))?[.size] as? Int ?? 0
+    let lines = (try? String(contentsOf: Log.file, encoding: .utf8))?.split(separator: "\n") ?? []
+    check(String(format: "12000 logregels tegelijk: %.0f ms, log %d KB, elke regel heel", (CACurrentMediaTime() - tLog) * 1000, logSize / 1024), logSize <= Log.limit + 4096 && lines.allSatisfy { $0.hasPrefix("20") && $0.contains("] ") })
+    for _ in 0..<50 { UserDefaults.standard.set(NuvikoCoffee.version, forKey: NuvikoCoffee.hiddenKey) }
+    check("koffie-× 50 keer: blijft weg", UserDefaults.standard.string(forKey: NuvikoCoffee.hiddenKey) == NuvikoCoffee.version)
+    UserDefaults.standard.removeObject(forKey: NuvikoCoffee.hiddenKey)
     print("traagst per actie:", worst.sorted { $0.value > $1.value }.prefix(10).map { "\($0.key) \(Int($0.value * 1000)) ms" }.joined(separator: ", "))
     print("acties:", counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
     SystemCursor.shared.restoreAll(); w.close()
