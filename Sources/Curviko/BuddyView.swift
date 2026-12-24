@@ -179,6 +179,14 @@ struct BuddyView: View {
     // MARK: The chosen one
 
     private var panel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Greyed out without a reason is a riddle: say what turns it on.
+            if !store.buddy.isOn { Text(L("Kies een vriendje of zet Toon buddy's aan.")).font(.callout).foregroundStyle(.secondary) }
+            settings
+        }
+    }
+
+    private var settings: some View {
         let b = store.buddy
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {

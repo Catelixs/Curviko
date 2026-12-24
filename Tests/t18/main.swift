@@ -69,6 +69,7 @@ MainActor.assumeIsolated {
     check("groep Seizoenen", Catalog.groups.contains { $0.title == "Seizoenen" && $0.themes.count == 8 })
     // Sharing a theme as a file
     let store = Store()
+    let wasNew = store.isNew
     func png(_ color: CGColor) -> Data {
         let c = CGContext(data: nil, width: 40, height: 40, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         c.setFillColor(color); c.fillEllipse(in: CGRect(x: 4, y: 4, width: 32, height: 32))
@@ -126,6 +127,11 @@ MainActor.assumeIsolated {
     // Every field the link fills in is in the form, with the same id (run from the project folder, as Tests/run.sh does).
     let form = (try? String(contentsOfFile: ".github/ISSUE_TEMPLATE/bug.yml", encoding: .utf8)) ?? ""
     check("formulier heeft de velden van de link", ["version", "macos", "mac", "more"].allSatisfy { form.contains("id: \($0)\n") } && form.contains("- Apple Silicon (M1 or newer)"))
+    // First start: a fresh folder is new, a saved one is not; the first theme is the colourful Curviko one.
+    store.saveNow()
+    check("verse start herkend, daarna niet meer", wasNew && !Store().isNew)
+    check("eerste thema is Curviko met spoor", Catalog.theme(3)?.name == "Curviko" && Catalog.theme(3)?.effects.trail != .none)
+    check("thema 1 is de gewone cursor", Catalog.theme(1).map { $0.cursors.isEmpty && $0.effects.blur == .off && $0.effects.trail == .none && $0.effects.click == .none } == true)
 }
 print(fails == 0 ? "ALLES GOED" : "MISLUKT \(fails)")
 exit(fails == 0 ? 0 : 1)

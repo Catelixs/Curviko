@@ -201,6 +201,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         // Somebody who used Curviko before the tour existed has seen the pages already.
         if defaults.object(forKey: "rondleiding") == nil { defaults.set(defaults.bool(forKey: "gestart"), forKey: "rondleiding") }
         let wantsTour = !defaults.bool(forKey: "rondleiding")
+        // The very first start shows what Curviko is for: a colourful cursor with a trail, not a nearly plain arrow.
+        if store.isNew, !safeStart, !defaults.bool(forKey: "gestart"), let first = Catalog.theme(3) { store.apply(first) }
         if mustShow || store.prefs.windowAtLaunch || !defaults.bool(forKey: "gestart") || wantsTour {
             defaults.set(true, forKey: "gestart")
             showWindow()

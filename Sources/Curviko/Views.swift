@@ -283,6 +283,11 @@ private struct Hero: View {
                     Button(action: customize) { Label(L("Aanpassen"), systemImage: "slider.horizontal.3") }.buttonStyle(.borderedProminent)
                     if !isSaved { Button(L("Bewaar als thema"), action: save) }
                     Button { store.surprise() } label: { Label(L("Verras me"), systemImage: "dice") }
+                    // A safe way out while trying things: the plain macOS cursor, and ⌘Z brings the theme back.
+                    if let plain = Catalog.theme(1), !store.isCurrent(plain) {
+                        Button(L("Gewone cursor")) { store.apply(plain) }.buttonStyle(.link)
+                            .help(L("Terug naar de gewone macOS-cursor, zonder effecten. Met ⌘Z krijg je je thema terug."))
+                    }
                 }
                 .controlSize(.large).fixedSize().padding(.top, 10)
             }
@@ -306,7 +311,7 @@ private struct Hero: View {
     /// The present look in a few words.
     var summary: String {
         let e = shownEffects
-        let parts = [e.blur == .off ? nil : "Motion blur", e.trail == .none ? nil : L("Spoor") + ": " + e.trail.title, e.click == .none ? nil : L("Klik") + ": " + e.click.title].compactMap { $0 }
+        let parts = [e.blur == .off ? nil : L("Bewegingsonscherpte"), e.trail == .none ? nil : L("Spoor") + ": " + e.trail.title, e.click == .none ? nil : L("Klik") + ": " + e.click.title].compactMap { $0 }
         return parts.isEmpty ? L("Zonder effecten") : parts.joined(separator: " · ")
     }
 }
@@ -621,10 +626,14 @@ struct CursorsView: View {
                     Picker(L("Cursor voor"), selection: $role) { ForEach(CursorRole.allCases) { Text($0.title).tag($0) } }
                         .pickerStyle(.segmented).labelsHidden().fixedSize()
                     Spacer()
-                    Toggle(L("Overal mijn cursor"), isOn: Binding(get: { store.everywhere }, set: { store.everywhere = $0 }))
-                        .toggleStyle(.switch).controlSize(.small)
-                        .disabled(store.cursorBlocker != nil || store.design(for: .arrow) == nil)
-                        .help(store.design(for: .arrow) == nil ? L("Kies eerst een eigen pijl.") : L("Gebruik je pijl ook waar macOS een andere cursor zou tonen, zoals bij links, tekst en vensterranden."))
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Toggle(L("Overal mijn cursor"), isOn: Binding(get: { store.everywhere }, set: { store.everywhere = $0 }))
+                            .toggleStyle(.switch).controlSize(.small)
+                            .disabled(store.cursorBlocker != nil || store.design(for: .arrow) == nil)
+                            .help(store.design(for: .arrow) == nil ? L("Kies eerst een eigen pijl.") : L("Gebruik je pijl ook waar macOS een andere cursor zou tonen, zoals bij links, tekst en vensterranden."))
+                        Text(store.design(for: .arrow) == nil ? L("Kies eerst een eigen pijl.") : L("Je pijl ook bij links, tekst en vensterranden."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 if let b = store.cursorBlocker { BlockerRow(blocker: b) }
                 VStack(alignment: .leading, spacing: 10) {
@@ -868,7 +877,7 @@ struct BlurView: View {
 
     var body: some View {
         let e = store.effects, face = store.tileFace
-        Panel(title: "Motion blur", info: .blur) {
+        Panel(title: L("Bewegingsonscherpte"), info: .blur) {
             Text(L("Vervaagt je cursor bij snelle bewegingen, zoals in een film.")).foregroundStyle(.secondary)
             LazyVGrid(columns: tileColumns, spacing: 10) {
                 ForEach(BlurLevel.allCases) { level in
@@ -977,6 +986,15 @@ enum DetailUnit {
         case .turns: return String(format: abs(v) < 0.05 ? "0×" : "%+.1f×", v)
         }
     }
+    /// Plain words for the two ends, for units a newcomer does not read easily (ms, pt, pt/s). The number stays in the tooltip.
+    @MainActor var ends: (low: String, high: String)? {
+        switch self {
+        case .milliseconds: return (L("kort"), L("lang"))
+        case .points: return (L("klein"), L("groot"))
+        case .speed: return (L("langzaam"), L("snel"))
+        default: return nil
+        }
+    }
 }
 
 struct DetailSlider: View {
@@ -986,8 +1004,14 @@ struct DetailSlider: View {
     let unit: DetailUnit
     var body: some View {
         SettingRow(title: title) {
-            Slider(value: $value, in: range) { Text(title) }.frame(width: 200)
-            Text(unit.text(value)).font(.callout).foregroundStyle(.secondary).monospacedDigit().frame(width: 66, alignment: .trailing)
+            if let ends = unit.ends {
+                Text(ends.low).font(.caption).foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
+                Slider(value: $value, in: range) { Text(title) }.frame(width: 200).help(unit.text(value)).accessibilityValue(unit.text(value))
+                Text(ends.high).font(.caption).foregroundStyle(.secondary).frame(width: 66, alignment: .leading)
+            } else {
+                Slider(value: $value, in: range) { Text(title) }.frame(width: 200)
+                Text(unit.text(value)).font(.callout).foregroundStyle(.secondary).monospacedDigit().frame(width: 66, alignment: .trailing)
+            }
         }
         .accessibilityElement(children: .contain)
     }
@@ -1199,7 +1223,7 @@ struct SettingsView: View {
                 let off = !store.cursorsEnabled || store.design(for: .arrow) == nil
                 Toggle(isOn: Binding(get: { store.everywhere }, set: { store.everywhere = $0 })) {
                     Text(L("Overal mijn cursor"))
-                    if off { Text(store.cursorsEnabled ? L("Kies eerst een eigen pijl.") : L("Eigen cursors staan uit.")) }
+                    Text(off ? (store.cursorsEnabled ? L("Kies eerst een eigen pijl.") : L("Eigen cursors staan uit.")) : L("Je pijl ook bij links, tekst en vensterranden."))
                 }
                 .disabled(off)
                 HStack {

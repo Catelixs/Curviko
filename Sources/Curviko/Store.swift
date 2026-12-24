@@ -219,6 +219,8 @@ final class Store: ObservableObject {
     @Published var message: String? { didSet { if let message, message != oldValue { Log.warning(message) } } }
     /// The settings could not be read, and the copy from an earlier start was used.
     private(set) var restoredFromBackup = false
+    /// No settings file yet: Curviko starts here for the very first time.
+    private(set) var isNew = false
     /// A newer version on GitHub, once a check found one.
     @Published var newVersion: Updater.Release?
     /// What the last update check or installation did, shown under the version in Settings.
@@ -249,6 +251,7 @@ final class Store: ObservableObject {
             }
         } else {
             state = AppState()
+            isNew = true
         }
         // Until 0.5 a drawing clicked with the empty corner of its canvas.
         for i in state.designs.indices where state.designs[i].hotspot == .zero {
