@@ -187,7 +187,7 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         "Gebruik twee van ⌃ ⌥ ⇧ ⌘, of een F-toets.": "Use two of ⌃ ⌥ ⇧ ⌘, or an F key.",
         // Menus and messages
         "Curviko openen…": "Open Curviko…", "Curviko pauzeren": "Pause Curviko", "Wijzig": "Edit", "Knip": "Cut", "Kopieer": "Copy", "Plak": "Paste", "Selecteer alles": "Select All", "Venster": "Window", "Sluit": "Close",
-        "Niet gelukt om te lezen": "Could not read", "macOS accepteerde deze cursor niet": "macOS did not accept this cursor", "Opslaan mislukt": "Saving failed", "Spoor": "Trail", "Logbestand": "Log file", "Wat er misging, zodat een probleem te vinden is. Het blijft op je Mac.": "What went wrong, so a problem can be found. It stays on your Mac.", "Toon in Finder": "Show in Finder", "Automatisch starten aanpassen mislukt": "Could not change open at login",
+        "Niet gelukt om te lezen": "Could not read", "macOS accepteerde deze cursor niet": "macOS did not accept this cursor", "Opslaan mislukt": "Saving failed", "Spoor": "Trail", "Logbestand": "Log file", "Wat er misging, zodat een probleem te vinden is. Het blijft op je Mac.": "What went wrong, so a problem can be found. It stays on your Mac.", "Toon in Finder": "Show in Finder", "Steun Curviko": "Support Curviko", "Alles blijft gratis. Een koffie helpt ons verder te bouwen.": "Everything stays free. A coffee helps us keep building.", "Automatisch starten aanpassen mislukt": "Could not change open at login",
         // 1.1
         "Komeet": "Comet",
         "Sterren": "Stars",

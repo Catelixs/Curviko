@@ -111,6 +111,10 @@ open build.noindex/Curviko.app
 
 How it works inside is explained in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
+## Support
+
+Curviko is free and stays free. If you like it, you can [buy us a coffee on Ko-fi](https://ko-fi.com/catelixs).
+
 ## Licence
 
 The code is available under the [MIT licence](LICENSE): use, change and share it as you like, as long as you include the licence text.

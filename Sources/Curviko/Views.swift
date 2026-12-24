@@ -224,6 +224,8 @@ struct ThemesView: View {
                         .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 48)
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 16)], spacing: 16) { ForEach(list) { card($0) } }
+                // Quietly at the very end, under all themes.
+                CoffeeNote(dutch: !Language.isEnglish).font(.callout).frame(maxWidth: .infinity).padding(.top, 6)
             }
             .padding(20)
         }
@@ -1289,6 +1291,14 @@ struct SettingsView: View {
                         Log.flush()
                         NSWorkspace.shared.activateFileViewerSelecting([Log.file])
                     }
+                }
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("Steun Curviko"))
+                        Text(L("Alles blijft gratis. Een koffie helpt ons verder te bouwen.")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    CoffeeButton(dutch: !Language.isEnglish)
                 }
                 HStack {
                     Text(L("Na stoppen komt de normale macOS-cursor terug.")).font(.caption).foregroundStyle(.secondary)
