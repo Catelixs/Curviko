@@ -58,8 +58,10 @@ enum Updater {
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("Curviko", forHTTPHeaderField: "User-Agent")
         request.httpShouldHandleCookies = false
-        URLSession.shared.dataTask(with: request) { data, response, _ in
-            let release = (response as? HTTPURLResponse)?.statusCode == 200 ? data.flatMap(release) : nil
+        URLSession.shared.dataTask(with: request) { data, response, problem in
+            let status = (response as? HTTPURLResponse)?.statusCode
+            let release = status == 200 ? data.flatMap(release) : nil
+            if release == nil { Log.warning("Update check failed: " + (problem.map { $0.localizedDescription } ?? "answer \(status.map(String.init) ?? "none")")) }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     let result: Result
@@ -79,7 +81,7 @@ enum Updater {
     static func release(from answer: Data) -> Release? {
         guard let json = try? JSONSerialization.jsonObject(with: answer) as? [String: Any], let tag = json["tag_name"] as? String,
               let file = (json["assets"] as? [[String: Any]])?.first(where: { $0["name"] as? String == "Curviko.dmg" }),
-              let url = (file["browser_download_url"] as? String).flatMap(URL.init), url.scheme == "https" || latest.scheme == "http",
+              let url = (file["browser_download_url"] as? String).flatMap(URL.init), (url.scheme == "https" && url.host == "github.com") || latest.scheme == "http",
               let digest = file["digest"] as? String, digest.hasPrefix("sha256:") else { return nil }
         return Release(version: tag.trimmingCharacters(in: CharacterSet(charactersIn: "vV ")), download: url, digest: String(digest.dropFirst(7)))
     }
@@ -194,7 +196,7 @@ extension Store {
         Task.detached(priority: .userInitiated) { [weak self] in
             var worked = true
             do { try await Updater.install(release) } catch {
-                NSLog("Update failed: %@", "\(error)")
+                Log.error("Update to \(release.version) failed: \(error)")
                 worked = false
             }
             await self?.installed(worked)

@@ -121,7 +121,9 @@ final class SystemCursor {
     /// arrow as soon as another app is in front. Transparent room around the picture keeps it ours. The picture stays
     /// in the top left corner, so the click point does not move. `CURVIKO_PAD` or the setting "ruimte-om-cursor" forces it on or off.
     static let padsCanvas: Bool = {
+        #if DEBUG
         if let forced = ProcessInfo.processInfo.environment["CURVIKO_PAD"] { return forced == "1" }
+        #endif
         if UserDefaults.standard.object(forKey: "ruimte-om-cursor") != nil { return UserDefaults.standard.bool(forKey: "ruimte-om-cursor") }
         return ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 && needsRoom(model: hardwareModel)
     }()

@@ -133,6 +133,10 @@ Scripts/make-dmg.sh    # the app plus dist.noindex/Curviko.dmg and its SHA-256
   with the real engines, then checks for hitches, windows or memory that pile up, the saved settings and idle CPU.
   `STRESS_FIND=1` runs every action 40 times on its own and shows which one leaves windows or memory behind.
   The test gives every action its own autorelease pool, as the event loop does in the app; without it, closed windows seem to pile up.
+- `safety` makes bad backups and file names (`../`, absolute paths, files that are no picture) and checks that nothing
+  outside Curviko's own folders is read, written or deleted.
+- The tests build the app with `-D DEBUG`: the test hooks (`CURVIKO_DATA`, `CURVIKO_PAD`, `CURVIKO_UPDATE_TEST`,
+  `NUVIKO_OFFLINE`) only exist then. A release build has none of them.
 - `t2` to `t18`, `fs` and `review` are checks and screenshots. `perf-…` measure CPU, memory and the window server; run them by hand, alone.
   `perf-effects` and `perf-tools` move the mouse in circles. `readme` makes the pictures in `docs/images` (quit Curviko first).
 

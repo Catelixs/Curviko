@@ -1279,6 +1279,18 @@ struct SettingsView: View {
                         .help(L("Opent GitHub met je macOS-versie en Mac-model al ingevuld. Verder gaat er niets mee."))
                 }
                 HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("Logbestand"))
+                        Text(L("Wat er misging, zodat een probleem te vinden is. Het blijft op je Mac.")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(L("Toon in Finder")) {
+                        Log.info("Log opened from Settings")
+                        Log.flush()
+                        NSWorkspace.shared.activateFileViewerSelecting([Log.file])
+                    }
+                }
+                HStack {
                     Text(L("Na stoppen komt de normale macOS-cursor terug.")).font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button(L("Stop Curviko")) { NSApp.terminate(nil) }
@@ -1294,7 +1306,11 @@ struct SettingsView: View {
             Button(L("Annuleer"), role: .cancel) {}
         } message: { Text(L("Je eigen cursors en thema's worden verwijderd. Dit kan niet ongedaan worden gemaakt.")) }
         .alert(L("Importeren vervangt alles"), isPresented: $confirmsImport) {
-            Button(L("Importeer"), role: .destructive) { if let replacing, let data = try? Data(contentsOf: replacing) { store.restore(from: data) } }
+            Button(L("Importeer"), role: .destructive) { if let replacing {
+                    // A huge file would only fill the memory; a real backup is far smaller.
+                    let size = (try? replacing.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+                    if size < 500_000_000, let data = try? Data(contentsOf: replacing) { store.restore(from: data) } else { store.message = L("Dit bestand is geen reservekopie van Curviko.") }
+                } }
             Button(L("Annuleer"), role: .cancel) {}
         } message: { Text(L("Je huidige cursors, thema's en instellingen worden vervangen.")) }
     }

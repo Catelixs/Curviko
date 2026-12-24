@@ -10,7 +10,10 @@ extension Color {
 
 enum AppFolders {
     static let root: URL = {
+        #if DEBUG
+        // Tests use a folder of their own; a release always uses the real one.
         if let path = ProcessInfo.processInfo.environment["CURVIKO_DATA"] { return URL(fileURLWithPath: path, isDirectory: true) }
+        #endif
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Curviko", isDirectory: true)
     }()
@@ -51,7 +54,7 @@ enum ImageFiles {
 
     static func animation(_ file: String) -> Animation? {
         if let hit = animations[file] { return hit }
-        let made = CGImageSourceCreateWithURL(folder.appendingPathComponent(file) as CFURL, nil).flatMap(animation(from:))
+        let made = CGImageSourceCreateWithURL(url(file) as CFURL, nil).flatMap(animation(from:))
         animations[file] = .some(made)
         return made
     }
@@ -79,7 +82,7 @@ enum ImageFiles {
 
     /// What a user may want to know about a chosen picture.
     static func advice(_ file: String) -> [String] {
-        guard let src = CGImageSourceCreateWithURL(folder.appendingPathComponent(file) as CFURL, nil),
+        guard let src = CGImageSourceCreateWithURL(url(file) as CFURL, nil),
               let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any], let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int else { return [] }
         var out: [String] = []
         if max(w, h) < 128 { out.append(L("Klein beeld: een grote cursor kan wazig worden.")) }
@@ -89,13 +92,19 @@ enum ImageFiles {
         return out.isEmpty ? [L("Goede maat.")] : out
     }
     private static var folder: URL { AppFolders.folder("Images") }
+    /// Names come from settings and backups, which anybody can make: only a plain name inside Images, never
+    /// `../` or a path that reaches another folder.
+    static func url(_ file: String) -> URL {
+        let name = URL(fileURLWithPath: file).lastPathComponent
+        return folder.appendingPathComponent(name.isEmpty || name.hasPrefix(".") || name.contains("/") ? "-" : name)
+    }
     static var all: [String] { (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter { !$0.hasPrefix(".") } ?? [] }
-    static func read(_ file: String) -> Data? { try? Data(contentsOf: folder.appendingPathComponent(file)) }
-    static func write(_ data: Data, _ file: String) throws { try data.write(to: folder.appendingPathComponent(URL(fileURLWithPath: file).lastPathComponent)) }
+    static func read(_ file: String) -> Data? { try? Data(contentsOf: url(file)) }
+    static func write(_ data: Data, _ file: String) throws { try data.write(to: url(file)) }
 
     static func load(_ file: String) -> CGImage? {
         if let hit = cache.object(forKey: file as NSString) { return hit }
-        guard let src = CGImageSourceCreateWithURL(folder.appendingPathComponent(file) as CFURL, nil) else { return nil }
+        guard let src = CGImageSourceCreateWithURL(url(file) as CFURL, nil) else { return nil }
         // A large photo is never shown larger than this; whole, it could take hundreds of megabytes.
         let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
         let side = max(props?[kCGImagePropertyPixelWidth] as? Int ?? 0, props?[kCGImagePropertyPixelHeight] as? Int ?? 0)
@@ -116,7 +125,7 @@ enum ImageFiles {
     static func delete(_ file: String) {
         cache.removeObject(forKey: file as NSString)
         animations[file] = nil
-        try? FileManager.default.removeItem(at: folder.appendingPathComponent(file))
+        try? FileManager.default.removeItem(at: url(file))
     }
 
     /// An animated Windows cursor becomes a PNG with animation, which macOS can read by itself.
@@ -188,7 +197,8 @@ enum ImageFiles {
 @MainActor
 final class Store: ObservableObject {
     @Published private(set) var state: AppState
-    @Published var message: String?
+    /// Everything the user is told goes into the log too, so a problem can be found later.
+    @Published var message: String? { didSet { if let message, message != oldValue { Log.warning(message) } } }
     /// The settings could not be read, and the copy from an earlier start was used.
     private(set) var restoredFromBackup = false
     /// A newer version on GitHub, once a check found one.
@@ -473,12 +483,16 @@ final class Store: ObservableObject {
     }
 
     func restore(from data: Data) {
-        guard let all = try? JSONSerialization.jsonObject(with: data) as? [String: Any], all["curviko"] != nil, let old = all["state"],
+        guard data.count < 500_000_000, let all = try? JSONSerialization.jsonObject(with: data) as? [String: Any], all["curviko"] != nil, let old = all["state"],
               let raw = try? JSONSerialization.data(withJSONObject: old), let new = try? AppState.decode(raw) else {
             message = L("Dit bestand is geen reservekopie van Curviko.")
             return
         }
-        for (name, text) in all["images"] as? [String: String] ?? [:] { if let d = Data(base64Encoded: text) { try? ImageFiles.write(d, name) } }
+        // Only pictures and sounds that really are one; `ImageFiles` keeps every name inside its own folder.
+        for (name, text) in all["images"] as? [String: String] ?? [:] {
+            guard let d = Data(base64Encoded: text), d.count < ThemeFile.maxBytes, ImageFiles.decode(d) != nil || NSSound(data: d) != nil else { continue }
+            try? ImageFiles.write(d, name)
+        }
         replace(with: new)
     }
 
@@ -1064,6 +1078,7 @@ final class Store: ObservableObject {
             // Switched off by the user in System Settings: only they can switch it on there again.
             if SMAppService.mainApp.status == .requiresApproval { return SMAppService.openSystemSettingsLoginItems() }
             if (try? SMAppService.mainApp.register()) != nil { try? FileManager.default.removeItem(at: Self.loginAgent); return }
+            Log.info("macOS refused the login item; using the launch agent instead")
             do { try Self.writeLoginAgent() } catch {
                 message = L("Automatisch starten aanpassen mislukt") + ": " + error.localizedDescription
             }

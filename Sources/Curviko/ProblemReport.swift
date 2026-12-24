@@ -30,6 +30,8 @@ enum ProblemReport {
 
         ---
         \(facts(kind: kind))
+
+        Want to help more? Settings → Log file → Show in Finder, and drag Curviko.log here. Look at it first: it only says what went wrong.
         """
         var c = URLComponents(string: "https://github.com/\(Updater.repository)/issues/new")!
         c.queryItems = [URLQueryItem(name: "body", value: body)]

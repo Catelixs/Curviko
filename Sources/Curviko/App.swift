@@ -85,6 +85,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         defaults.set(failed, forKey: "mislukte-starts")
         defaults.set(true, forKey: "start-bezig")
         let safeStart = failed >= 2
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        Log.info("Curviko \(Updater.version) started on macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion), \(SystemCursor.hardwareModel)")
+        if failed > 0 { Log.warning("The last start did not finish (\(failed)×)" + (safeStart ? "; safe start: cursors, effects and buddies off" : "")) }
+        if store.restoredFromBackup { Log.error("Settings could not be read; the backup copy was used (kept: instellingen-onleesbaar.json)") }
         if safeStart {
             store.cursorsEnabled = false
             store.effects.enabled = false
@@ -169,6 +173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let repair = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in MainActor.assumeIsolated { SystemCursor.shared.reassert() } }
         repair.tolerance = 10
         // Test hook: only works together with a test address for the updater.
+        #if DEBUG
         if ProcessInfo.processInfo.environment["CURVIKO_UPDATE_TEST"] != nil, CommandLine.arguments.contains("--update-now") {
             Updater.check { [weak self] in
                 guard case let .newer(release) = $0 else { return }
@@ -176,6 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
                 self?.store.installUpdate()
             }
         }
+        #endif
         let seen = UserDefaults.standard.string(forKey: "versie")
         if let seen, Updater.isNewer(Updater.version, than: seen) {
             Notice.show(String(format: L("Curviko is bijgewerkt naar %@"), Updater.version), "checkmark.circle")
@@ -224,6 +230,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         hider.update(after: nil)
         rester.update(after: nil)
         SystemCursor.shared.restoreAll()
+        Log.info("Quit; the normal cursor is back")
+        Log.flush()
     }
 
     /// Most of the memory belongs to the window, so it only exists while it is open.
