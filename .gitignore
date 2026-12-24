@@ -4,3 +4,9 @@ dist/
 *.app/
 build.noindex/
 dist.noindex/
+CLAUDE.md
+PLAN.md
+docs/PLAN-*.md
+docs/RELEASE-*.md
+docs/TESTPANEL-*.md
+docs/VEILIGHEID-*.md
