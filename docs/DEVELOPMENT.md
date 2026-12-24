@@ -10,6 +10,9 @@ open build.noindex/Curviko.app
 Scripts/make-dmg.sh    # the app plus dist.noindex/Curviko.dmg and its SHA-256
 ```
 
+The official releases are signed with the self-signed certificate of the Catelixs apps, so macOS sees every new
+version as the same app. On your own Mac the script signs ad hoc instead: everything works the same.
+
 ## The cursor itself
 
 - `SystemCursor.swift` replaces the real macOS cursor with private SkyLight functions. There is no public API for this,

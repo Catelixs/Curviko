@@ -77,7 +77,11 @@ xattr -cr "$APP"
 if [ -n "${SIGN_IDENTITY:-}" ]; then
   codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
 else
-  codesign --force --sign - "$APP"
+  # The one certificate of the family ("Catelixs Self-Signed", only in the keychain of the owner's Mac): macOS then sees
+  # every new version as the same app, so it asks for permission once and remembers Open at login.
+  # Without it (another Mac, or GitHub) the app is signed ad hoc and everything still works.
+  OWN="$(security find-identity -p codesigning 2>/dev/null | awk '/"Catelixs Self-Signed"/ { print $2; exit }' || true)"
+  codesign --force --options runtime --sign "${OWN:--}" "$APP"
 fi
 codesign --verify --strict "$APP"
 # ".noindex" keeps this build out of Spotlight, so searching finds only the app in Applications.
