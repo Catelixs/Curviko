@@ -18,9 +18,15 @@ Gratis · open source · geen account · geen tracking · Apple silicon en Intel
 
 Je Mac heeft al tientallen jaren hetzelfde zwarte pijltje. **Curviko geeft het een eigen look:** een cursor die je mooi vindt, een spoor achter elke beweging, een klein feestje als je klikt, en een maatje dat je gezelschap houdt op je scherm. Kies een thema en het verandert meteen; stop Curviko en je gewone cursor is terug.
 
+<img src="docs/images/readme/own-nl.webp" width="100%" alt="Je eigen cursors: een emoji-kat en eenhoorn, een ronde foto, pixel art en een vorm">
+
+Maak er een van een emoji, een foto of GIF, een vorm, of pixel art die je zelf tekent. Laat een ander plaatje zien als je klikt, of als de muis stilstaat. Windows-cursors (`.cur` en `.ani`) werken ook.
+
+<br>
+
 <img src="docs/images/readme/trails-nl.webp" width="100%" alt="Vier echte sporen: een lint, vlammen, bellen en een regenboog">
 
-Linten, kometen, stippen, vonken, bellen, emoji of je eigen plaatje, met bewegingsonscherpte als je wilt. **39 thema's** zetten een cursor en zijn effecten bij elkaar; elk detail heeft een schuifje.
+Linten, kometen, stippen, vonken, bellen, emoji of je eigen plaatje, met bewegingsonscherpte als je wilt. **Thema's** zetten een cursor en zijn effecten bij elkaar; elk detail heeft een schuifje.
 
 <br>
 
@@ -37,15 +43,14 @@ Tot zes tegelijk. Elk maatje volgt je cursor of gaat zelf op ontdekking: het loo
 <details>
 <summary><b>Alles wat het nog meer kan</b></summary>
 
-- **Je eigen cursor** van een emoji, een foto of GIF, een vorm, of pixel art die je zelf tekent. Laat een ander plaatje zien als je klikt, of als de muis stilstaat. Windows-cursors (`.cur` en `.ani`) werken ook.
 - **Pixel-art-studio** met beeldjes voor een animatie; bewaar als PNG of GIF.
-- **Buddy's in alle soorten:** een kat, hond, spookje, robot of ruimteschip in je eigen kleuren, 26 pixeldieren, beestjes en monstertjes, of je eigen van een foto, GIF of sprite sheet.
+- **Buddy's in alle soorten:** een kat, hond, spookje, robot of ruimteschip in je eigen kleuren, pixeldieren, beestjes en monstertjes, of je eigen van een foto, GIF of sprite sheet.
 - **Handige hulpjes:** vind mijn cursor, spotlight, markering, presentatie- en spelmodus, de cursor verbergen als hij stilstaat, geselecteerde tekst voorlezen.
 - **Automatische thema's:** wissel mee met licht en donker, op vaste tijden, met de seizoenen en feestdagen, willekeurig, of per app.
 - **Deel een thema:** klik met rechts op een van je thema's en kies **Delen als bestand…**. Je vriend dubbelklikt op het bestand en heeft het ook, met je eigen plaatjes.
 - **Gewone cursor in één klik:** terug naar de gewone macOS-cursor terwijl je dingen probeert; ⌘Z geeft je thema terug.
 - **Licht voor je Mac:** er wordt niets getekend als de muis stilstaat. Bespaar stroom op de batterij, of zet de effecten daar uit.
-- **Jouw stijl voor het venster:** negen thema's voor het venster zelf, licht of donker, en je eigen accentkleur.
+- **Jouw stijl voor het venster:** thema's voor het venster zelf, licht of donker, en je eigen accentkleur.
 - **Een korte rondleiding** de eerste keer, en daarna wanneer je wilt via Instellingen.
 - **Engels en Nederlands**, te kiezen in Instellingen.
 </details>

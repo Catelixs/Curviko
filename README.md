@@ -18,9 +18,15 @@ Free · open source · no account · no tracking · Apple silicon and Intel · i
 
 Your Mac has had the same black arrow for decades. **Curviko gives it a look of its own:** a cursor you like, a trail that follows every move, a little party when you click, and a buddy that keeps you company on your screen. Pick a theme and it changes at once; quit Curviko and your normal cursor is back.
 
+<img src="docs/images/readme/own-en.webp" width="100%" alt="Your own cursors: an emoji cat and unicorn, a round photo, pixel art and a shape">
+
+Make one from an emoji, a photo or GIF, a shape, or pixel art you draw yourself. Show another picture while you click, or when the mouse rests. Windows cursors (`.cur` and `.ani`) work too.
+
+<br>
+
 <img src="docs/images/readme/trails-en.webp" width="100%" alt="Four real trails: a ribbon, flames, bubbles and a rainbow">
 
-Ribbons, comets, dots, sparks, bubbles, emoji or your own picture, with motion blur if you like. **39 themes** put a cursor and its effects together; every detail has a slider.
+Ribbons, comets, dots, sparks, bubbles, emoji or your own picture, with motion blur if you like. **Themes** put a cursor and its effects together; every detail has a slider.
 
 <br>
 
@@ -37,15 +43,14 @@ Up to six at once. Each one follows your cursor or explores by itself: it walks 
 <details>
 <summary><b>Everything else it can do</b></summary>
 
-- **Your own cursor** from an emoji, a photo or GIF, a shape, or pixel art you draw yourself. Show another picture while you click, or when the mouse rests. Windows cursors (`.cur` and `.ani`) work too.
 - **Pixel art studio** with frames for animation; export as PNG or GIF.
-- **Buddies of every kind:** a cat, dog, ghost, robot or spaceship in your own colours, 26 pixel animals, bugs and little monsters, or your own from a photo, GIF or sprite sheet.
+- **Buddies of every kind:** a cat, dog, ghost, robot or spaceship in your own colours, pixel animals, bugs and little monsters, or your own from a photo, GIF or sprite sheet.
 - **Handy tools:** find my cursor, spotlight, highlight, presentation and game mode, hide the cursor when it rests, read selected text aloud.
 - **Automatic themes:** switch with light and dark mode, at set times, with the seasons and holidays, at random, or per app.
 - **Share a theme:** right-click one of your themes and choose **Share as File…**. Your friend double-clicks the file and has it too, with your own pictures.
 - **Plain cursor in one click:** back to the normal macOS cursor while you try things; ⌘Z brings your theme back.
 - **Light on your Mac:** nothing is drawn while the mouse rests. Save energy on battery, or turn effects off there.
-- **Your style for the window:** nine themes for the window itself, light or dark, and your own accent colour.
+- **Your style for the window:** themes for the window itself, light or dark, and your own accent colour.
 - **A short tour** the first time, and again whenever you like under Settings.
 - **English and Dutch**, to choose under Settings.
 </details>
