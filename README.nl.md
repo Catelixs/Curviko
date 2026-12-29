@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://github.com/Catelixs/Curviko/releases/latest"><img src="docs/images/readme/hero-nl.webp" width="100%" alt="Curviko: jouw cursor, jouw stijl. Een cursor met een blauw lintspoor, en twee buddy's"></a>
+<a href="https://github.com/Catelixs/Curviko/releases/latest"><img src="docs/images/readme/hero-nl.svg" width="100%" alt="Curviko: jouw cursor, jouw stijl. Een cursor met een blauw lintspoor, en twee buddy's"></a>
 
 # Curviko
 
@@ -18,25 +18,25 @@ Gratis · open source · geen account · geen tracking · Apple silicon en Intel
 
 Je Mac heeft al tientallen jaren hetzelfde zwarte pijltje. **Curviko geeft het een eigen look:** een cursor die je mooi vindt, een spoor achter elke beweging, een klein feestje als je klikt, en een maatje dat je gezelschap houdt op je scherm. Kies een thema en het verandert meteen; stop Curviko en je gewone cursor is terug.
 
-<img src="docs/images/readme/own-nl.webp" width="100%" alt="Je eigen cursors: een emoji-kat en eenhoorn, een ronde foto, pixel art en een vorm">
+<img src="docs/images/readme/own-nl.svg" width="100%" alt="Je eigen cursors: een emoji-kat en eenhoorn, een ronde foto, pixel art en een vorm">
 
 Maak er een van een emoji, een foto of GIF, een vorm, of pixel art die je zelf tekent. Laat een ander plaatje zien als je klikt, of als de muis stilstaat. Windows-cursors (`.cur` en `.ani`) werken ook.
 
 <br>
 
-<img src="docs/images/readme/trails-nl.webp" width="100%" alt="Vier echte sporen: een lint, vlammen, bellen en een regenboog">
+<img src="docs/images/readme/trails-nl.svg" width="100%" alt="Vier echte sporen: een lint, vlammen, bellen en een regenboog">
 
 Linten, kometen, stippen, vonken, bellen, emoji of je eigen plaatje, met bewegingsonscherpte als je wilt. **Thema's** zetten een cursor en zijn effecten bij elkaar; elk detail heeft een schuifje.
 
 <br>
 
-<img src="docs/images/readme/clicks-nl.webp" width="100%" alt="Echte klikeffecten: confetti, stralen, een ring, een knal en een golf">
+<img src="docs/images/readme/clicks-nl.svg" width="100%" alt="Echte klikeffecten: confetti, stralen, een ring, een knal en een golf">
 
 Ringen, golven, knallen, confetti of emoji, en een klikgeluid. Je kunt ook een ander plaatje laten zien zolang de knop ingedrukt is.
 
 <br>
 
-<img src="docs/images/readme/buddies-nl.webp" width="100%" alt="Buddy's: een spookje, een uil, een monstertje op een venster, een vos, een slapende kat en een beer">
+<img src="docs/images/readme/buddies-nl.svg" width="100%" alt="Buddy's: een spookje, een uil, een monstertje op een venster, een vos, een slapende kat en een beer">
 
 Tot zes tegelijk. Elk maatje volgt je cursor of gaat zelf op ontdekking: het loopt langs de onderkant van je scherm, zit op je vensters, doet een dutje, en je kunt het oppakken en weggooien.
 

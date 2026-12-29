@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://github.com/Catelixs/Curviko/releases/latest"><img src="docs/images/readme/hero-en.webp" width="100%" alt="Curviko: your cursor, your style. A cursor with a blue ribbon trail, and two buddies"></a>
+<a href="https://github.com/Catelixs/Curviko/releases/latest"><img src="docs/images/readme/hero-en.svg" width="100%" alt="Curviko: your cursor, your style. A cursor with a blue ribbon trail, and two buddies"></a>
 
 # Curviko
 
@@ -18,25 +18,25 @@ Free · open source · no account · no tracking · Apple silicon and Intel · i
 
 Your Mac has had the same black arrow for decades. **Curviko gives it a look of its own:** a cursor you like, a trail that follows every move, a little party when you click, and a buddy that keeps you company on your screen. Pick a theme and it changes at once; quit Curviko and your normal cursor is back.
 
-<img src="docs/images/readme/own-en.webp" width="100%" alt="Your own cursors: an emoji cat and unicorn, a round photo, pixel art and a shape">
+<img src="docs/images/readme/own-en.svg" width="100%" alt="Your own cursors: an emoji cat and unicorn, a round photo, pixel art and a shape">
 
 Make one from an emoji, a photo or GIF, a shape, or pixel art you draw yourself. Show another picture while you click, or when the mouse rests. Windows cursors (`.cur` and `.ani`) work too.
 
 <br>
 
-<img src="docs/images/readme/trails-en.webp" width="100%" alt="Four real trails: a ribbon, flames, bubbles and a rainbow">
+<img src="docs/images/readme/trails-en.svg" width="100%" alt="Four real trails: a ribbon, flames, bubbles and a rainbow">
 
 Ribbons, comets, dots, sparks, bubbles, emoji or your own picture, with motion blur if you like. **Themes** put a cursor and its effects together; every detail has a slider.
 
 <br>
 
-<img src="docs/images/readme/clicks-en.webp" width="100%" alt="Real click effects: confetti, rays, a ring, a burst and a wave">
+<img src="docs/images/readme/clicks-en.svg" width="100%" alt="Real click effects: confetti, rays, a ring, a burst and a wave">
 
 Rings, waves, bursts, confetti or emoji, and a click sound. You can also show another picture while the button is down.
 
 <br>
 
-<img src="docs/images/readme/buddies-en.webp" width="100%" alt="Buddies: a ghost, an owl, a little monster on a window, a fox, a sleeping cat and a bear">
+<img src="docs/images/readme/buddies-en.svg" width="100%" alt="Buddies: a ghost, an owl, a little monster on a window, a fox, a sleeping cat and a bear">
 
 Up to six at once. Each one follows your cursor or explores by itself: it walks along the bottom of your screen, sits on your windows, takes naps, and you can pick it up and throw it.
 
