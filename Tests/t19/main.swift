@@ -56,6 +56,21 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     check("4: terugzetten zet onze oude pijl niet terug", sc.read(S)?.size.width != SystemCursor.canvas(for: a))
     try? fm.removeItem(at: saved); try! fm.moveItem(at: aside, to: saved)
     sc.restoreAll()
+
+    // 5: a picture that is gone. Sharing refuses with a clear message instead of a file Curviko itself refuses.
+    let png = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!.representation(using: .png, properties: [:])!
+    try! ImageFiles.write(png, "weg.png")
+    var pic = mine; (pic.id, pic.source) = (UUID(), .image("weg.png"))
+    store.put(pic)
+    var theme = store.themes[0]; theme.cursors = ["arrow": pic.id]
+    check("5: thema met plaatje gaat goed", (try? ThemeFile.write(theme, own: store.state.designs)) != nil)
+    ImageFiles.delete("weg.png")
+    var why = ""
+    do { _ = try ThemeFile.write(theme, own: store.state.designs) } catch { why = error.localizedDescription }
+    check("5: thema zonder plaatje geweigerd met uitleg (\(why))", why.contains("weg.png"))
+    check("5: buddy zonder plaatje geweigerd", (try? BuddyFile.write(OwnBuddy(name: "x", sit: pic))) == nil)
+    store.message = nil
+    check("5: reservekopie lukt en zegt dat er iets mist", (try? store.export()) != nil && store.message != nil)
 }
 MainActor.assumeIsolated { run() }
 print(failures == 0 ? "ALLES GOED" : "\(failures) MISLUKT"); exit(failures == 0 ? 0 : 1)

@@ -8,7 +8,7 @@ enum BuddyFile {
     private struct Content: Codable { var curvikoBuddy = 1, buddy: OwnBuddy, images: [String: Data] }
 
     static func write(_ b: OwnBuddy) throws -> Data {
-        try JSONEncoder().encode(Content(buddy: b, images: b.files.reduce(into: [:]) { $0[$1] = ImageFiles.read($1) }))
+        try JSONEncoder().encode(Content(buddy: b, images: ImageFiles.readAll(Set(b.files))))
     }
 
     /// The file may come from anybody, so every picture gets a new name and has to be a picture.

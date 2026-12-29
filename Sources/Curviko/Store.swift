@@ -38,7 +38,21 @@ enum SafeRead {
     }
 }
 
+/// A file to share that misses a picture would be refused by Curviko itself, so it is not made at all.
+struct MissingPicture: LocalizedError {
+    var name: String
+    var errorDescription: String? { L("Een plaatje ontbreekt op deze Mac") + ": " + name }
+}
+
 enum ImageFiles {
+    /// Every picture, or an error naming the first that is gone.
+    static func readAll<S: Sequence>(_ files: S) throws -> [String: Data] where S.Element == String {
+        try files.reduce(into: [:]) { r, f in
+            guard let d = read(f) else { throw MissingPicture(name: f) }
+            r[f] = d
+        }
+    }
+
     private static let cache = NSCache<NSString, CGImage>()
 
     /// Evenly timed frames, because a macOS cursor has one duration for all of them.
@@ -499,7 +513,9 @@ final class Store: ObservableObject {
     private struct Archive: Codable { var curviko = 1, state: AppState, images: [String: Data] }
 
     func export() throws -> Data {
+        // A backup with what is still there is better than none, but say so.
         let images = usedFiles.reduce(into: [String: Data]()) { $0[$1] = ImageFiles.read($1) }
+        if images.count < usedFiles.count { message = L("Een paar plaatjes ontbreken op deze Mac en zitten niet in de reservekopie.") }
         return try JSONEncoder().encode(Archive(state: state, images: images))
     }
 

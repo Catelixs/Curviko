@@ -15,9 +15,7 @@ enum ThemeFile {
         let used = Set(theme.cursors.values)
         let designs = own.filter { used.contains($0.id) }
         let files = Set(designs.flatMap(\.files) + theme.effects.files)
-        var images: [String: Data] = [:]
-        for f in files { images[f] = ImageFiles.read(f) }
-        return try JSONEncoder().encode(Content(theme: theme, designs: designs, images: images))
+        return try JSONEncoder().encode(Content(theme: theme, designs: designs, images: ImageFiles.readAll(files)))
     }
 
     /// The file may come from anybody: every file gets a new name and has to be what it says, numbers stay
