@@ -130,6 +130,13 @@ func memory() -> Double { var i = task_vm_info_data_t(), n = mach_msg_type_numbe
     let blue = NSColor(deviceRed: 0, green: 0, blue: 1, alpha: 1)
     for i in 0..<8 { for x in 4..<28 { for y in 4..<28 { small.setColor(blue, atX: i * 32 + x, y: y); small.setColor(blue, atX: i * 32 + x, y: 32 + y) } } }
     let s2 = SpriteSheet(small.representation(using: .png, properties: [:])!)
+    // Tooltips van andere apps (Velieko): de overlay laat de muis helemaal door.
+    if let screen = NSScreen.screens.first {
+        let o = Overlay(screen: screen, level: -1) {}
+        let w = o.window
+        check("overlay: muis gaat erdoor, nooit key of main, geen cursor rects", w.ignoresMouseEvents && !w.canBecomeKey && !w.canBecomeMain && !w.areCursorRectsEnabled && !w.acceptsMouseMovedEvents && w is PassWindow)
+        o.close()
+    }
     check("7: rooster wordt nog geraden (\(s2.map { "\($0.columns)x\($0.rows)" } ?? "-"))", s2?.columns == 8 && s2?.rows == 2)
 }
 MainActor.assumeIsolated { run() }

@@ -329,8 +329,9 @@ enum Notice {
         let frame = CGRect(x: area.midX - size.width / 2, y: area.minY + 90, width: size.width, height: size.height)
         // One window, used again while it is showing: pressing a shortcut many times made a new window every time.
         let w = window ?? {
-            let w = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+            let w = PassWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
+            w.disableCursorRects()
             w.isOpaque = false
             w.backgroundColor = .clear
             w.ignoresMouseEvents = true

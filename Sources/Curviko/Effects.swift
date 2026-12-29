@@ -540,12 +540,19 @@ final class SceneLayers {
     }
 }
 
+/// A window the mouse goes straight through: never key or main, no cursor rects, so the tracking areas and
+/// tooltips of other apps (also in the menu bar) keep working as if it was not there.
+final class PassWindow: NSWindow {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
 /// A click-through window over one screen, with a display link. Layers are reused; the window server does the drawing.
 @MainActor
 class Overlay: NSObject {
     let screen: NSScreen
     let host = CALayer()
-    private let window: NSWindow
+    let window: NSWindow
     private var link: CADisplayLink?
     private let onTick: () -> Void
 
@@ -553,9 +560,12 @@ class Overlay: NSObject {
     init(screen: NSScreen, level: Int, onTick: @escaping () -> Void) {
         self.screen = screen
         self.onTick = onTick
-        window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window = PassWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         super.init()
         window.isReleasedWhenClosed = false
+        window.disableCursorRects()
+        window.acceptsMouseMovedEvents = false
+        window.isExcludedFromWindowsMenu = true
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false
