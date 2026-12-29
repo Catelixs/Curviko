@@ -47,6 +47,8 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     check("grote cursor zonder link geweigerd", store.readFiles([big], for: .arrow).isEmpty)
     check("niets groots in het geheugen gelezen: +\((peak() - before) / 1_048_576) MB", peak() - before < 150_000_000)
     try? fm.removeItem(at: big)
+    // The links go too, so no test leaves anything behind in the temporary folder.
+    for name in ["t.curvikotheme", "b.curvikobuddy", "c.png", "a.png", "s.wav"] { try? fm.removeItem(at: fm.temporaryDirectory.appendingPathComponent("\(getpid())-" + name)) }
 
     // A link that another program put in Curviko's own folder: writing replaces the link, it never writes through it.
     let victim = fm.temporaryDirectory.appendingPathComponent("curviko-slachtoffer-\(getpid())")
