@@ -91,10 +91,23 @@ final class SystemCursor {
         return r.images.isEmpty ? nil : r
     }
 
-    private func write(_ r: Registered, _ name: String) -> Bool {
+    private func write(_ r: Registered, _ name: String, ours: Bool = true) -> Bool {
         var seed: Int32 = 0
         guard let registerFn else { return false }
+        // Remembered past a crash, so a cursor of ours is never kept as the one from macOS.
+        let key = "geschreven-" + name, mark = ours ? Self.mark(r) : nil
+        if UserDefaults.standard.string(forKey: key) != mark { UserDefaults.standard.set(mark, forKey: key) }
         return registerFn(connection, name, true, true, r.size, r.hotspot, r.frames, r.duration, r.images as CFArray, &seed) == 0
+    }
+
+    /// macOS gives the numbers back a little rounded, so only whole tenths count.
+    private static func mark(_ r: Registered) -> String {
+        [r.size.width, r.size.height, r.hotspot.x, r.hotspot.y].map { String(Int(($0 * 10).rounded())) }.joined(separator: ",") + " \(r.frames) \(r.images.count) \(r.images.first?.width ?? 0)"
+    }
+    /// Whether the cursor on the screen is the last one Curviko put there.
+    private func isOurs(_ name: String) -> Bool {
+        guard let r = read(name), let mark = UserDefaults.standard.string(forKey: "geschreven-" + name) else { return false }
+        return Self.mark(r) == mark
     }
 
     // MARK: Room around the cursor
@@ -210,14 +223,14 @@ final class SystemCursor {
         if let n = Int32(name.split(separator: ".").last ?? "") { _ = loadFn?(connection, n) }
         if read(name) == nil {
             guard let present, !isOurs else { return false }
-            _ = write(present, name)
+            _ = write(present, name, ours: false)
         }
         return backup(name)
     }
 
     /// Only removing ours is not enough: running apps think the cursor is still there and then show nothing new.
     private func putBack(_ name: String) -> Bool {
-        if let original = loadBackup(name) { return write(original, name) }
+        if let original = loadBackup(name) { return write(original, name, ours: false) }
         return removeFn?(connection, name, true) == 0
     }
 
@@ -244,7 +257,8 @@ final class SystemCursor {
         guard let normal = film(design, scales: Self.scales(design)) else { return false }
         let new = normal.moving
         // Without a safe copy of the original there is no way back, so do not start.
-        if role == .hand { guard keepOriginal(targets[0], isOurs: UserDefaults.standard.bool(forKey: "vervangen-hand")) else { return false } } else { guard targets.allSatisfy({ read($0) == nil || backup($0) }) else { return false } }
+        // A cursor of ours on the screen (left by a crash, with the copy gone) is never kept as the original: then there is no copy until macOS shows its own again.
+        if role == .hand { guard keepOriginal(targets[0], isOurs: UserDefaults.standard.bool(forKey: "vervangen-hand")) else { return false } } else { guard targets.allSatisfy({ read($0) == nil || isOurs($0) || backup($0) }) else { return false } }
         let first = targets.first { role == .hand || read($0) != nil }
         guard let first else { return false }
         for name in targets where role == .hand || read(name) != nil { _ = write(new, name) }
@@ -271,7 +285,7 @@ final class SystemCursor {
         } else {
             for name in names(role) where read(name) != nil {
                 guard let original = loadBackup(name) else { ok = false; continue }
-                ok = write(original, name) && ok
+                ok = write(original, name, ours: false) && ok
             }
         }
         if ok {

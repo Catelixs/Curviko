@@ -871,7 +871,8 @@ final class Store: ObservableObject {
 
     func undo() {
         guard let l = history.popLast() else { return }
-        state.assigned = l.assigned
+        // A cursor that was deleted since then stays gone: its picture is gone too.
+        state.assigned = l.assigned.filter { design($0.value) != nil }
         state.cursorsEnabled = l.cursorsEnabled
         state.everywhere = l.everywhere
         state.effects = l.effects

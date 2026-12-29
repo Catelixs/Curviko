@@ -27,6 +27,35 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     // The same for the settings file itself, and a 1.2 file with one buddy.
     let old = try! JSONSerialization.data(withJSONObject: ["buddy": ["kind": "dog", "size": 1e308]])
     check("1: oude instellingen begrensd", (try? AppState.decode(old))?.buddy.size == 160)
+
+    // 3: delete an own cursor, then undo. The deleted one must not come back as an empty spot.
+    store.reset()
+    var mine = store.designs.first { $0.size > 40 }!
+    (mine.id, mine.name) = (UUID(), "Mijn pijl")
+    store.put(mine)
+    store.assign(mine.id, to: .arrow)
+    RunLoop.main.run(until: Date() + 0.8)
+    store.delete(mine)
+    while store.canUndo { store.undo() }
+    check("3: ⌘Z zet geen verwijderde cursor terug", !store.state.assigned.values.contains(mine.id))
+
+    // 4: the copy of the macOS cursor is gone (crash, wiped folder) while ours is on the screen.
+    let sc = SystemCursor.shared, S = "com.apple.coregraphics.ArrowS"
+    // Sizes macOS never uses for its own arrow, so the check cannot mix them up.
+    let built = store.designs.filter { !store.isOwn($0) && SystemCursor.canvas(for: $0) > 40 }, a = built[0], z = built.first { SystemCursor.canvas(for: $0) != SystemCursor.canvas(for: a) }!
+    print("    maten:", SystemCursor.canvas(for: a), SystemCursor.canvas(for: z))
+    _ = sc.apply(a, to: .arrow)
+    check("4: eigen pijl staat erop", sc.read(S)?.size.width == SystemCursor.canvas(for: a))
+    // Keep the real copy aside, so the Mac gets its own arrow back after the test.
+    let fm = FileManager.default, saved = AppFolders.root.appendingPathComponent("Origineel"), aside = out.appendingPathComponent("Origineel-apart")
+    try? fm.removeItem(at: aside); try! fm.moveItem(at: saved, to: aside)
+    let r1 = sc.apply(z, to: .arrow)
+    let kept = (try? Data(contentsOf: saved.appendingPathComponent(S + "/info.json"))).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    check("4: onze pijl niet bewaard als origineel", r1 && kept == nil)
+    _ = sc.restore(.arrow)
+    check("4: terugzetten zet onze oude pijl niet terug", sc.read(S)?.size.width != SystemCursor.canvas(for: a))
+    try? fm.removeItem(at: saved); try! fm.moveItem(at: aside, to: saved)
+    sc.restoreAll()
 }
 MainActor.assumeIsolated { run() }
 print(failures == 0 ? "ALLES GOED" : "\(failures) MISLUKT"); exit(failures == 0 ? 0 : 1)
