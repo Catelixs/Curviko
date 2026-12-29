@@ -1,4 +1,5 @@
 import AppKit
+import Compression
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -109,8 +110,15 @@ extension PixelArt: Codable {
         let side = try c.decode(Int.self, forKey: .side)
         guard (1...256).contains(side) else { throw CocoaError(.coderInvalidValue) }
         self.init(side: side)
-        let raw = try (c.decode(Data.self, forKey: .zip) as NSData).decompressed(using: .zlib) as Data
-        guard raw.count == data.count * 4 else { throw CocoaError(.coderInvalidValue) }
+        // Unpacked into room for exactly one drawing: a small file that unpacks to gigabytes stops there.
+        let zip = try c.decode(Data.self, forKey: .zip), want = data.count * 4
+        var raw = Data(count: want + 1)
+        let got = raw.withUnsafeMutableBytes { out in
+            zip.withUnsafeBytes { inp in
+                compression_decode_buffer(out.bindMemory(to: UInt8.self).baseAddress!, want + 1, inp.bindMemory(to: UInt8.self).baseAddress!, zip.count, nil, COMPRESSION_ZLIB)
+            }
+        }
+        guard !zip.isEmpty, got == want else { throw CocoaError(.coderInvalidValue) }
         for i in data.indices { data[i] = (0..<4).reduce(0) { $0 << 8 | UInt32(raw[i * 4 + $1]) } }
     }
 

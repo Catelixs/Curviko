@@ -71,6 +71,29 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     check("5: buddy zonder plaatje geweigerd", (try? BuddyFile.write(OwnBuddy(name: "x", sit: pic))) == nil)
     store.message = nil
     check("5: reservekopie lukt en zegt dat er iets mist", (try? store.export()) != nil && store.message != nil)
+
+    // 6: a drawing whose few kilobytes unpack to a gigabyte.
+    let bomb = try! (Data(count: 1_000_000_000) as NSData).compressed(using: .zlib) as Data
+    struct Holder: Codable { var art: PixelArt }
+    let json = try! JSONSerialization.data(withJSONObject: ["art": ["side": 32, "zip": bomb.base64EncodedString()]])
+    var t = CACurrentMediaTime()
+    check("6: uitpakbom geweigerd (\(bomb.count / 1024) KB)", (try? JSONDecoder().decode(Holder.self, from: json)) == nil && CACurrentMediaTime() - t < 2)
+    var art = PixelArt(side: 32); art[3, 4] = RGBA(0xFF0000)
+    check("6: gewone tekening blijft goed", (try? JSONDecoder().decode(Holder.self, from: JSONEncoder().encode(Holder(art: art))))?.art == art)
+
+    // 7: a huge sheet with almost nothing on it.
+    let big = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8192, pixelsHigh: 8192, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    for x in 0..<8 { big.setColor(NSColor(deviceRed: 1, green: 0, blue: 0, alpha: 1), atX: x * 1024 + 500, y: 500) }
+    let sheet = big.representation(using: .png, properties: [:])!
+    t = CACurrentMediaTime()
+    _ = SpriteSheet(sheet)
+    let took = CACurrentMediaTime() - t
+    check("7: grote lege afbeelding snel bekeken (\(String(format: "%.1f", took)) s)", took < 5)
+    let small = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 256, pixelsHigh: 64, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    let blue = NSColor(deviceRed: 0, green: 0, blue: 1, alpha: 1)
+    for i in 0..<8 { for x in 4..<28 { for y in 4..<28 { small.setColor(blue, atX: i * 32 + x, y: y); small.setColor(blue, atX: i * 32 + x, y: 32 + y) } } }
+    let s2 = SpriteSheet(small.representation(using: .png, properties: [:])!)
+    check("7: rooster wordt nog geraden (\(s2.map { "\($0.columns)x\($0.rows)" } ?? "-"))", s2?.columns == 8 && s2?.rows == 2)
 }
 MainActor.assumeIsolated { run() }
 print(failures == 0 ? "ALLES GOED" : "\(failures) MISLUKT"); exit(failures == 0 ? 0 : 1)

@@ -132,6 +132,8 @@ MainActor.assumeIsolated {
     check("verse start herkend, daarna niet meer", wasNew && !Store().isNew)
     check("eerste thema is Curviko met spoor", Catalog.theme(3)?.name == "Curviko" && Catalog.theme(3)?.effects.trail != .none)
     check("thema 1 is de gewone cursor", Catalog.theme(1).map { $0.cursors.isEmpty && $0.effects.blur == .off && $0.effects.trail == .none && $0.effects.click == .none } == true)
+    // Leave the macOS cursor for the next test: one of ours left behind is never kept as the original.
+    SystemCursor.shared.restoreAll()
 }
 print(fails == 0 ? "ALLES GOED" : "MISLUKT \(fails)")
 exit(fails == 0 ? 0 : 1)

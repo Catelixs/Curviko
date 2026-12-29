@@ -57,27 +57,36 @@ struct SpriteSheet {
     /// Drawings for the classic cat that runs after the cursor; many pets on the internet have this layout.
     var isOneko: Bool { image.width == image.height * 2 && image.width % 8 == 0 && (256...1024).contains(image.width) && columns == 8 && rows == 4 }
 
-    /// Which pixels are drawn on.
-    private var mask: [Bool]? {
-        let w = image.width, h = image.height
+    /// Which pixels are drawn on, at most about four million: a huge sheet is looked at smaller, so guessing stays quick.
+    private var mask: (m: [Bool], w: Int, h: Int)? {
+        let k = min(1, (4_000_000 / Double(image.width * image.height)).squareRoot())
+        let w = max(Int(Double(image.width) * k), 1), h = max(Int(Double(image.height) * k), 1)
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return nil }
+        ctx.interpolationQuality = .none
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         guard let p = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
-        return (0..<w * h).map { p[$0] > 100 }
+        return (UnsafeBufferPointer(start: p, count: w * h).map { $0 > 100 }, w, h)
     }
 
     /// The finest grid with lines that cut through nothing, and with a drawing in most places.
     private func guess() -> (Int, Int) {
-        let w = image.width, h = image.height
-        guard let m = mask, m.contains(false) else { return w % h == 0 && w > h ? (w / h, 1) : (1, 1) }
-        func isFree(x: Int) -> Bool { !(0..<h).contains { m[$0 * w + x - 1] && m[$0 * w + x] } }
-        func isFree(y: Int) -> Bool { !(0..<w).contains { m[(y - 1) * w + $0] && m[y * w + $0] } }
-        let across = (1...min(w / 8, 40)).filter { n in w % n == 0 && (1..<n).allSatisfy { isFree(x: $0 * w / n) } }
-        let down = (1...min(h / 8, 24)).filter { n in h % n == 0 && (1..<n).allSatisfy { isFree(y: $0 * h / n) } }
+        let W = image.width, H = image.height
+        guard let (m, w, h) = mask, m.contains(false) else { return W % H == 0 && W > H ? (W / H, 1) : (1, 1) }
+        func isFree(x: Int) -> Bool { x < 1 || x >= w || !(0..<h).contains { m[$0 * w + x - 1] && m[$0 * w + x] } }
+        func isFree(y: Int) -> Bool { y < 1 || y >= h || !(0..<w).contains { m[(y - 1) * w + $0] && m[y * w + $0] } }
+        let across = (1...max(min(W / 8, 40), 1)).filter { n in W % n == 0 && (1..<n).allSatisfy { isFree(x: $0 * w / n) } }
+        let down = (1...max(min(H / 8, 24), 1)).filter { n in H % n == 0 && (1..<n).allSatisfy { isFree(y: $0 * h / n) } }
+        // Per number of rows, once: which columns have a drawing in each row. Then every grid is counted without looking at all pixels again.
+        var bands: [Int: [Bool]] = [:]
+        for r in down {
+            var b = [Bool](repeating: false, count: r * w)
+            for y in 0..<h { let j = min(y * r / h, r - 1) * w, row = y * w; for x in 0..<w where m[row + x] { b[j + x] = true } }
+            bands[r] = b
+        }
         func score(_ c: Int, _ r: Int) -> Double {
-            let cw = w / c, ch = h / r
+            let cw = W / c, ch = H / r, b = bands[r]!
             var full = 0
-            for j in 0..<r { for i in 0..<c where (j * ch..<(j + 1) * ch).contains(where: { y in (i * cw..<(i + 1) * cw).contains { m[y * w + $0] } }) { full += 1 } }
+            for j in 0..<r { for i in 0..<c where (i * w / c..<max((i + 1) * w / c, i * w / c + 1)).contains(where: { b[j * w + min($0, w - 1)] }) { full += 1 } }
             let ratio = Double(max(cw, ch)) / Double(min(cw, ch))
             // Cells are usually square, or almost.
             return Double(full) / Double(c * r) >= 0.4 && ratio <= 2.6 ? Double(c * r) / (ratio * ratio) : 0
