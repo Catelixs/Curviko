@@ -429,6 +429,10 @@ struct AppState: Codable {
         }
         var state = try JSONDecoder().decode(AppState.self, from: JSONSerialization.data(withJSONObject: merge(base, saved)))
         state.buddy.upgrade()
+        // Settings and backups can come from anywhere: every number within what the sliders allow.
+        state.effects = state.effects.limited()
+        for i in state.themes.indices { state.themes[i].effects = state.themes[i].effects.limited() }
+        state.scale = state.scale.isFinite ? min(max(state.scale, 0.5), 2.5) : 1
         return state
     }
 }

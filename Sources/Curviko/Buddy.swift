@@ -51,6 +51,13 @@ struct Companion: Codable, Hashable, Identifiable {
         behavior = (try? c.decodeIfPresent(Behavior.self, forKey: .behavior)) ?? d.behavior
         climbs = try c.decodeIfPresent(Bool.self, forKey: .climbs) ?? d.climbs
         grabs = try c.decodeIfPresent(Bool.self, forKey: .grabs) ?? d.grabs
+        limit()
+    }
+
+    /// Every number within what the sliders allow, so a file from somebody else cannot crash the app or make it slow.
+    mutating func limit() {
+        func fit(_ v: inout Double, _ r: ClosedRange<Double>, _ d: Double) { v = v.isFinite ? min(max(v, r.lowerBound), r.upperBound) : d }
+        fit(&hue, -180...180, 0); fit(&size, 28...160, 64); fit(&distance, 0...200, 40); fit(&speed, 0.3...3, 1); fit(&sleepAfter, 3...60, 10)
     }
 }
 
@@ -81,6 +88,8 @@ struct BuddySettings: Codable, Hashable {
         // Until 1.2 there was one buddy, with its settings right here.
         if c.contains(.kind) { crew = [try Companion(from: decoder)] } else { crew = try c.decodeIfPresent([Companion].self, forKey: .crew) ?? crew }
         chosen = try c.decodeIfPresent(UUID.self, forKey: .chosen) ?? chosen
+        // Never more than the app lets you add, whatever the file says.
+        crew = Array(crew.prefix(Self.most))
         if crew.isEmpty { crew = [Companion()] }
         if !crew.contains(where: { $0.id == chosen }) { chosen = crew[0].id }
     }
