@@ -248,6 +248,11 @@ final class Store: ObservableObject {
 
     init() {
         let previous = AppFolders.folder("").appendingPathComponent("instellingen-vorige.json")
+        // A save cut off by a crash or power cut leaves a half file next to the real one: it is never used, so it goes.
+        let root = AppFolders.folder(""), fm = FileManager.default
+        for name in (try? fm.contentsOfDirectory(atPath: root.path)) ?? [] where name.hasPrefix("instellingen") && name.contains(".json.sb-") {
+            try? fm.removeItem(at: root.appendingPathComponent(name))
+        }
         if let data = try? Data(contentsOf: Self.file) {
             if let saved = try? AppState.decode(data) {
                 state = Self.withoutOldStarters(saved)

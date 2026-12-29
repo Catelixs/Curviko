@@ -5,7 +5,11 @@ func check(_ name: String, _ ok: Bool) { print(ok ? "ok  " : "FAIL", name); if !
 let out = URL(fileURLWithPath: CommandLine.arguments[1])
 @MainActor func run() {
     _ = NSApplication.shared
+    // A save cut off by a crash leaves a half file; the next start removes it.
+    let half = AppFolders.folder("").appendingPathComponent("instellingen.json.sb-1234abcd-Xy12Z")
+    try! Data("{".utf8).write(to: half)
     let store = Store()
+    check("half opgeslagen bestand na crash opgeruimd", !FileManager.default.fileExists(atPath: half.path))
 
     // 1, 2, 8: a backup with extreme numbers and far too many buddies.
     var state = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(store.state)) as! [String: Any]
