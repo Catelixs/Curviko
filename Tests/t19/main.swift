@@ -3,13 +3,19 @@ import AppKit
 var failures = 0
 func check(_ name: String, _ ok: Bool) { print(ok ? "ok  " : "FAIL", name); if !ok { failures += 1 } }
 let out = URL(fileURLWithPath: CommandLine.arguments[1])
+func memory() -> Double { var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / 4); _ = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }; return Double(i.phys_footprint) / 1_048_576 }
 @MainActor func run() {
     _ = NSApplication.shared
     // A save cut off by a crash leaves a half file; the next start removes it.
     let half = AppFolders.folder("").appendingPathComponent("instellingen.json.sb-1234abcd-Xy12Z")
     try! Data("{".utf8).write(to: half)
+    // Break: a link with the same kind of name must not take a file outside with it.
+    let outsideFile = out.appendingPathComponent("buiten-mag-blijven.txt"), link = AppFolders.folder("").appendingPathComponent("instellingen.json.sb-link-1")
+    try! Data("blijf".utf8).write(to: outsideFile); try? FileManager.default.removeItem(at: link)
+    try! FileManager.default.createSymbolicLink(at: link, withDestinationURL: outsideFile)
     let store = Store()
     check("half opgeslagen bestand na crash opgeruimd", !FileManager.default.fileExists(atPath: half.path))
+    check("link opgeruimd, bestand buiten blijft", FileManager.default.fileExists(atPath: outsideFile.path) && (try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)) == nil)
 
     // 1, 2, 8: a backup with extreme numbers and far too many buddies.
     var state = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(store.state)) as! [String: Any]
@@ -31,6 +37,21 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     // The same for the settings file itself, and a 1.2 file with one buddy.
     let old = try! JSONSerialization.data(withJSONObject: ["buddy": ["kind": "dog", "size": 1e308]])
     check("1: oude instellingen begrensd", (try? AppState.decode(old))?.buddy.size == 160)
+    // Break, 29 Dec: the same numbers through another door. An own cursor in a backup with a size and hotspot far out of range.
+    var withDesign = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(AppState())) as! [String: Any]
+    var wild = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(store.designs.first { SystemCursor.canvas(for: $0) > 40 }!)) as! [String: Any]
+    let wildID = UUID()
+    (wild["id"], wild["size"], wild["hotspot"], wild["idleAfter"]) = (wildID.uuidString, 1e308, [1e308, -1e308], -5)
+    (withDesign["designs"], withDesign["assigned"]) = ([wild], ["arrow": wildID.uuidString])
+    var prefs = withDesign["prefs"] as! [String: Any], tools = prefs["tools"] as! [String: Any], speech = prefs["speech"] as! [String: Any]
+    (tools["hideAfter"], tools["spotlightSize"], tools["highlightSize"], speech["speed"], speech["volume"]) = (1e308, 1e308, -1e308, 1e308, 1e308)
+    (prefs["tools"], prefs["speech"]) = (tools, speech); withDesign["prefs"] = prefs
+    let wildState = try? AppState.decode(JSONSerialization.data(withJSONObject: withDesign))
+    let wt = wildState?.prefs
+    check("hulpmiddelen en spraak uit reservekopie begrensd", wt.map { $0.tools.hideAfter == 30 && $0.tools.spotlightSize == 700 && $0.tools.highlightSize == 40 && $0.speech.speed == 2 && $0.speech.volume == 1 } == true)
+    check("gewone hulpmiddelen blijven gelijk", ToolSettings().limited() == ToolSettings() && store.designs.allSatisfy { $0.limited() == $0 })
+    let wd = wildState?.designs.first
+    check("eigen cursor uit reservekopie begrensd (\(wd?.size ?? -1))", wd.map { $0.size <= 128 && $0.size >= 16 && (0...1).contains($0.hotspot.x) && (0...1).contains($0.hotspot.y) && ($0.idleAfter ?? 1) >= 1 } == true)
     // The limits never change a normal choice: every built-in theme and the defaults stay exactly as they are.
     let changedThemes = Catalog.themes.filter { $0.effects.limited() != $0.effects }.map(\.name)
     check("grenzen veranderen geen ingebouwd thema \(changedThemes)", changedThemes.isEmpty && EffectSettings().limited() == EffectSettings())
@@ -87,6 +108,13 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     let json = try! JSONSerialization.data(withJSONObject: ["art": ["side": 32, "zip": bomb.base64EncodedString()]])
     var t = CACurrentMediaTime()
     check("6: uitpakbom geweigerd (\(bomb.count / 1024) KB)", (try? JSONDecoder().decode(Holder.self, from: json)) == nil && CACurrentMediaTime() - t < 2)
+    // Break: many small frames add up. 3000 frames of 256 × 256 would need 786 MB.
+    let empty = try! (Data(count: 256 * 256 * 4) as NSData).compressed(using: .zlib) as Data
+    struct Film: Codable { var film: PixelFrames }
+    let many = try! JSONSerialization.data(withJSONObject: ["film": ["frames": Array(repeating: ["side": 256, "zip": empty.base64EncodedString()], count: 3000), "perSecond": 8]])
+    let m0 = memory()
+    let film = try? JSONDecoder().decode(Film.self, from: many)
+    check("6: veel beeldjes geweigerd of begrensd (\(film?.film.frames.count ?? 0) beeldjes, +\(Int(memory() - m0)) MB)", (film?.film.frames.count ?? 0) <= ImageFiles.maxFrames && memory() - m0 < 200)
     var art = PixelArt(side: 32); art[3, 4] = RGBA(0xFF0000)
     check("6: gewone tekening blijft goed", (try? JSONDecoder().decode(Holder.self, from: JSONEncoder().encode(Holder(art: art))))?.art == art)
 

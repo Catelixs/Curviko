@@ -141,7 +141,13 @@ struct PixelFrames: Codable, Hashable {
     /// Files from somebody else may hold anything, and no frames at all would stop the app.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        frames = try c.decode([PixelArt].self, forKey: .frames)
+        // One by one, and never more than the studio can make: many small frames would add up to gigabytes.
+        var list = try c.nestedUnkeyedContainer(forKey: .frames), all: [PixelArt] = []
+        while !list.isAtEnd {
+            guard all.count < ImageFiles.maxFrames else { throw CocoaError(.coderInvalidValue) }
+            all.append(try list.decode(PixelArt.self))
+        }
+        frames = all
         perSecond = try min(max(c.decodeIfPresent(Double.self, forKey: .perSecond) ?? 8, 0.1), 60)
         guard let first = frames.first, frames.allSatisfy({ $0.side == first.side }) else { throw CocoaError(.coderInvalidValue) }
     }

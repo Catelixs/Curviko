@@ -47,7 +47,6 @@ enum ThemeFile {
             default: return s
             }
         }
-        func clamp(_ p: CGPoint) -> CGPoint { CGPoint(x: min(max(p.x, 0), 1), y: min(max(p.y, 0), 1)) }
         var ids: [UUID: UUID] = [:], own: [CursorDesign] = []
         for var d in designs {
             let new = UUID()
@@ -55,12 +54,9 @@ enum ThemeFile {
             d.id = new
             d.name = String(d.name.prefix(60))
             d.source = renamed(d.source)
-            d.size = min(max(d.size.isFinite ? d.size : 32, 16), 128)
-            d.hotspot = clamp(d.hotspot)
-            if var p = d.pressed { p.source = renamed(p.source); p.hotspot = clamp(p.hotspot); d.pressed = p }
-            if var p = d.idle { p.source = renamed(p.source); p.hotspot = clamp(p.hotspot); d.idle = p }
-            if let a = d.idleAfter { d.idleAfter = min(max(a.isFinite ? a : CursorDesign.idleDelay, 1), 600) }
-            own.append(d)
+            if var p = d.pressed { p.source = renamed(p.source); d.pressed = p }
+            if var p = d.idle { p.source = renamed(p.source); d.idle = p }
+            own.append(d.limited())
         }
         var t = c.theme
         t.id = UUID()
@@ -82,6 +78,33 @@ enum ThemeFile {
         let art = [(e.blurImage, EffectArt.Place.blur), (e.trailImage, .trail), (e.clickImage, .click)]
             .filter { !$0.0.isEmpty }.map { EffectArt(name: t.name, file: $0.0, place: $0.1) }
         return Opened(theme: t, designs: own, art: art)
+    }
+}
+
+extension CursorDesign {
+    /// Size, click point and waiting time within what the editor allows, wherever the design comes from (a shared theme, a backup, the settings).
+    func limited() -> CursorDesign {
+        func clamp(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x.isFinite ? min(max(p.x, 0), 1) : 0, y: p.y.isFinite ? min(max(p.y, 0), 1) : 0) }
+        var d = self
+        d.size = min(max(d.size.isFinite ? d.size : 32, 16), 128)
+        d.hotspot = clamp(d.hotspot)
+        if var p = d.pressed { p.hotspot = clamp(p.hotspot); d.pressed = p }
+        if var p = d.idle { p.hotspot = clamp(p.hotspot); d.idle = p }
+        if let a = d.idleAfter { d.idleAfter = min(max(a.isFinite ? a : CursorDesign.idleDelay, 1), 600) }
+        return d
+    }
+}
+
+extension ToolSettings {
+    func limited() -> ToolSettings {
+        var t = self
+        func fit(_ k: WritableKeyPath<ToolSettings, Double>, _ r: ClosedRange<Double>) {
+            let v = t[keyPath: k]
+            t[keyPath: k] = v.isFinite ? min(max(v, r.lowerBound), r.upperBound) : ToolSettings()[keyPath: k]
+        }
+        fit(\.highlightSize, 40...200); fit(\.highlightOpacity, 0.1...1); fit(\.spotlightSize, 120...700); fit(\.spotlightDarkness, 0.2...0.95)
+        fit(\.spotlightSoftness, 0...0.9); fit(\.hideAfter, 2...30)
+        return t
     }
 }
 

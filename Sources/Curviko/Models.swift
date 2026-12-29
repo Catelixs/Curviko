@@ -433,6 +433,11 @@ struct AppState: Codable {
         state.effects = state.effects.limited()
         for i in state.themes.indices { state.themes[i].effects = state.themes[i].effects.limited() }
         state.scale = state.scale.isFinite ? min(max(state.scale, 0.5), 2.5) : 1
+        state.designs = state.designs.map { $0.limited() }
+        state.prefs.tools = state.prefs.tools.limited()
+        func fit(_ v: Double, _ r: ClosedRange<Double>) -> Double { v.isFinite ? min(max(v, r.lowerBound), r.upperBound) : 1 }
+        state.prefs.speech.speed = fit(state.prefs.speech.speed, 0.5...2)
+        state.prefs.speech.volume = fit(state.prefs.speech.volume, 0.1...1)
         return state
     }
 }
