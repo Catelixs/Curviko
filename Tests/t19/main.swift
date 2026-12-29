@@ -27,6 +27,11 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     // The same for the settings file itself, and a 1.2 file with one buddy.
     let old = try! JSONSerialization.data(withJSONObject: ["buddy": ["kind": "dog", "size": 1e308]])
     check("1: oude instellingen begrensd", (try? AppState.decode(old))?.buddy.size == 160)
+    // The limits never change a normal choice: every built-in theme and the defaults stay exactly as they are.
+    let changedThemes = Catalog.themes.filter { $0.effects.limited() != $0.effects }.map(\.name)
+    check("grenzen veranderen geen ingebouwd thema \(changedThemes)", changedThemes.isEmpty && EffectSettings().limited() == EffectSettings())
+    var plain = Companion(); let before = plain; plain.limit()
+    check("grenzen veranderen een gewone buddy niet", plain == before)
 
     // 3: delete an own cursor, then undo. The deleted one must not come back as an empty spot.
     store.reset()
