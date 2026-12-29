@@ -155,6 +155,26 @@ MainActor.assumeIsolated {
     store.sweep()
     let used = Set(ImageFiles.all)
     check("geen losse bestanden na opruimen: \(used.count) bestanden, \(store.state.designs.count) eigen cursors, \(store.state.art.count) plaatjes", used.count <= store.state.designs.count * 3 + store.state.art.count + 2)
+    // New in 1.7: "Plain cursor" pressed 10 times, then one ⌘Z gives the theme back.
+    if let colourful = Catalog.theme(3), let plain = Catalog.theme(1) {
+        store.apply(colourful); spin(0.8)
+        for _ in 0..<10 { store.apply(plain) }
+        store.undo()
+        check("Gewone cursor 10× en één ⌘Z: thema terug", store.isCurrent(colourful))
+    }
+    // A backup restored 20 times quickly, each with thousands of huge buddies: never more than six on the screen.
+    var big = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(store.state)) as! [String: Any]
+    big["buddy"] = ["isOn": true, "crew": (0..<3000).map { _ in ["id": UUID().uuidString, "kind": "cat", "size": 1e300, "behavior": "explore"] }]
+    let bomb = try! JSONSerialization.data(withJSONObject: ["curviko": 1, "state": big, "images": [:]] as [String: Any])
+    let m0 = memory(), tb = CACurrentMediaTime()
+    for _ in 0..<20 { store.restore(from: bomb) }
+    spin(1)
+    check(String(format: "reservekopie met 3000 buddies 20×: %.1f s, %d vensters, +%.0f MB", CACurrentMediaTime() - tb, buddy.windowCount, memory() - m0), store.buddy.crew.count == BuddySettings.most && buddy.windowCount <= BuddySettings.most * 2 && CACurrentMediaTime() - tb < 20)
+    // Making a backup and sharing a theme 50 times in a row.
+    let te = CACurrentMediaTime()
+    for _ in 0..<50 { _ = try? store.export(); if let t = store.themes.first { _ = try? ThemeFile.write(t, own: store.state.designs) } }
+    check(String(format: "50× reservekopie en thema delen: %.1f s", CACurrentMediaTime() - te), CACurrentMediaTime() - te < 20)
+    store.buddy.isOn = false; store.message = nil
     // The log: thousands of lines from many threads at once, and the coffee note clicked away 50 times.
     let tLog = CACurrentMediaTime()
     DispatchQueue.concurrentPerform(iterations: 8) { i in for n in 0..<1500 { Log.warning("stress \(i)-\(n) " + String(repeating: "x", count: 80)) } }
