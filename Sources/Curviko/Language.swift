@@ -24,7 +24,8 @@ enum Language: String, Codable, CaseIterable, Identifiable {
 
     /// For a new language: add a case and a second table.
     static let table: [String: String] = [
-        "Deel…": "Share…", "Zoeken": "Search", "Zoeken (⌘F)": "Search (⌘F)", "Zoek een instelling, thema of effect": "Search for a setting, theme or effect",
+        "Je hebt al %d eigen buddy's. Verwijder er eerst een.": "You already have %d buddies of your own. Delete one first.", "Deel…": "Share…",
+        "De gewone macOS-cursor komt terug als je uitlogt en weer inlogt. Curviko had er geen reservekopie meer van.": "The normal macOS cursor comes back when you log out and in again. Curviko no longer had a backup of it.", "Zoeken": "Search", "Zoeken (⌘F)": "Search (⌘F)", "Zoek een instelling, thema of effect": "Search for a setting, theme or effect",
         "Bijvoorbeeld: spoor, confetti, sneltoetsen of taal.": "For example: trail, confetti, shortcuts or language.",
         "Niets gevonden. Probeer een ander woord.": "Nothing found. Try another word.",
         "macOS staat op ‘Verminder transparantie’, dus Wazig glas krijgt een vaste kleur.": "macOS is set to ‘Reduce transparency’, so Blurred Blur gets a solid colour.",

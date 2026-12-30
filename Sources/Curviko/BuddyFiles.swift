@@ -141,7 +141,13 @@ extension Store {
         var b = b
         b.name = b.name.trimmingCharacters(in: .whitespaces)
         if b.name.isEmpty { b.name = L("Mijn buddy") }
-        if let i = all.pals.firstIndex(where: { $0.id == b.id }) { all.pals[i] = b } else { all.pals.append(b) }
+        if let i = all.pals.firstIndex(where: { $0.id == b.id }) { all.pals[i] = b } else {
+            guard all.pals.count < BuddySettings.mostPals else {
+                message = String(format: L("Je hebt al %d eigen buddy's. Verwijder er eerst een."), BuddySettings.mostPals)
+                return
+            }
+            all.pals.append(b)
+        }
         all.kind = .own
         all.pal = b.id
         all.isOn = true

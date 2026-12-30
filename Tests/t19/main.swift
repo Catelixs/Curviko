@@ -82,10 +82,17 @@ func memory() -> Double { var i = task_vm_info_data_t(), n = mach_msg_type_numbe
     let r1 = sc.apply(z, to: .arrow)
     let kept = (try? Data(contentsOf: saved.appendingPathComponent(S + "/info.json"))).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
     check("4: onze pijl niet bewaard als origineel", r1 && kept == nil)
-    _ = sc.restore(.arrow)
+    sc.missingOriginal = false
+    let r2 = sc.restore(.arrow)
     check("4: terugzetten zet onze oude pijl niet terug", sc.read(S)?.size.width != SystemCursor.canvas(for: a))
+    // 1.8.0: no copy at all. Say once that logging in again brings the macOS arrow back, instead of failing every time.
+    check("4: zonder kopie: één keer melden, niet steeds mislukken", r2 && sc.missingOriginal)
+    sc.missingOriginal = false
     try? fm.removeItem(at: saved); try! fm.moveItem(at: aside, to: saved)
+    // With the copy back, put the real arrow back for this Mac.
+    _ = sc.apply(a, to: .arrow)
     sc.restoreAll()
+    check("4: met de kopie terug komt de macOS-pijl terug", sc.read(S).map { $0.size.width != SystemCursor.canvas(for: a) && $0.size.width != SystemCursor.canvas(for: z) } ?? true)
 
     // 5: a picture that is gone. Sharing refuses with a clear message instead of a file Curviko itself refuses.
     let png = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!.representation(using: .png, properties: [:])!

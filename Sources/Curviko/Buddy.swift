@@ -66,6 +66,8 @@ struct Companion: Codable, Hashable, Identifiable {
 struct BuddySettings: Codable, Hashable {
     /// More would be too busy, for the eye and for the Mac.
     static let most = 6
+    /// Own buddies you can keep. Far more than anyone makes; a file with thousands would make the page slow.
+    static let mostPals = 200
     private static let first = UUID(uuidString: "C0000000-0000-4000-8000-0000000B0DD1")!
 
     var isOn = false
@@ -91,6 +93,11 @@ struct BuddySettings: Codable, Hashable {
         // Never more than the app lets you add, whatever the file says.
         crew = Array(crew.prefix(Self.most))
         if crew.isEmpty { crew = [Companion()] }
+        // The ones on the screen stay, the rest up to the limit.
+        if pals.count > Self.mostPals {
+            let used = Set(crew.compactMap(\.pal))
+            pals = Array((pals.filter { used.contains($0.id) } + pals.filter { !used.contains($0.id) }).prefix(Self.mostPals))
+        }
         if !crew.contains(where: { $0.id == chosen }) { chosen = crew[0].id }
     }
     func encode(to encoder: Encoder) throws {

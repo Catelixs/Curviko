@@ -1063,6 +1063,10 @@ final class Store: ObservableObject {
             if state.cursorsEnabled, !isPaused, let d = shown(for: role) { ok = SystemCursor.shared.apply(d, to: role) } else { ok = SystemCursor.shared.restore(role) }
             if !ok { message = L("macOS accepteerde deze cursor niet") + ": " + role.title }
         }
+        if SystemCursor.shared.missingOriginal {
+            SystemCursor.shared.missingOriginal = false
+            message = L("De gewone macOS-cursor komt terug als je uitlogt en weer inlogt. Curviko had er geen reservekopie meer van.")
+        }
         if state.cursorsEnabled, !isPaused, state.everywhere, var d = shown(for: .arrow) { d.pressed = nil; d.idle = nil; SystemCursor.shared.applyToOthers(d) } else { SystemCursor.shared.restoreOthers() }
         onCursors()
     }

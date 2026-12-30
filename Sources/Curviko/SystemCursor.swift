@@ -63,6 +63,8 @@ final class SystemCursor {
     }
 
     private var originalHand: CursorFace?
+    /// Set when a cursor of ours could not be taken away because the copy of the original is gone. The app says so once.
+    var missingOriginal = false
 
     private static func systemFace(_ c: NSCursor) -> CursorFace? {
         var rect = CGRect(x: 0, y: 0, width: c.image.size.width * 3, height: c.image.size.height * 3)
@@ -284,7 +286,12 @@ final class SystemCursor {
             ok = putBack(names(role)[0])
         } else {
             for name in names(role) where read(name) != nil {
-                guard let original = loadBackup(name) else { ok = false; continue }
+                guard let original = loadBackup(name) else {
+                    // Left by a crash, and the copy is gone: macOS has no way to give its own back until you log in again.
+                    // Say so once, instead of failing every time.
+                    if isOurs(name) { missingOriginal = true } else { ok = false }
+                    continue
+                }
                 ok = write(original, name, ours: false) && ok
             }
         }

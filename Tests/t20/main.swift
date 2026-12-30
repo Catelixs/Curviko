@@ -54,12 +54,26 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     store.prefs.language = .english; Language.isEnglish = true
     shot(ContentView(store: store, page: .themes), 920, 480, "share-en.png")
     store.prefs.language = .dutch; Language.isEnglish = false
+    // At most 200 own buddies: a file with more keeps the ones on the screen, adding one more says why it cannot.
+    var many = BuddySettings()
+    many.pals = (0..<500).map { OwnBuddy(name: "b\($0)", sit: CursorDesign.sticker("", .emoji("🦊"))) }
+    let onScreen = many.pals[450].id
+    many.add(.own, pal: onScreen)
+    let back = try! JSONDecoder().decode(BuddySettings.self, from: JSONEncoder().encode(many))
+    check("hooguit \(BuddySettings.mostPals) eigen buddy's uit een bestand", back.pals.count == BuddySettings.mostPals)
+    check("de buddy op je scherm blijft", back.pals.contains { $0.id == onScreen })
+    store.buddy = back; store.message = nil
+    store.keep(OwnBuddy(name: "nog een", sit: CursorDesign.sticker("", .emoji("🐼"))))
+    check("er past er niet nog een bij, met uitleg", store.buddy.pals.count == BuddySettings.mostPals && store.message != nil)
+    store.message = nil
     // The search window itself, offscreen.
     let host = NSHostingView(rootView: SearchSheet(store: store, query: "kl") { _ in }.background(Color(nsColor: .windowBackgroundColor)))
     host.frame = CGRect(x: 0, y: 0, width: 460, height: 420)
     host.layoutSubtreeIfNeeded()
     if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) { host.cacheDisplay(in: host.bounds, to: rep); try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("search.png")) }
     check("zoekvenster tekent", FileManager.default.fileExists(atPath: out.appendingPathComponent("search.png").path))
+    // Applying a theme put cursors on the screen: leave the Mac as it was for the next test.
+    SystemCursor.shared.restoreAll()
 }
 MainActor.assumeIsolated { run() }
 print(failures == 0 ? "ALLES GOED" : "\(failures) MISLUKT"); exit(failures == 0 ? 0 : 1)
