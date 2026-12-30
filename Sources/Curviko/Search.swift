@@ -51,7 +51,7 @@ enum SearchIndex {
             Entry(title: L("Thema per app"), jump: page(.automatic), symbol: "app.badge"),
             Entry(title: L("Pauzeren in apps"), jump: page(.automatic), symbol: "pause.circle"),
             // Settings
-            Entry(title: L("Stijl van de app"), words: [L("Weergave"), L("Accentkleur"), L("Effect")], jump: page(.settings, "style"), symbol: "paintpalette"),
+            Entry(title: L("Stijl van de app"), words: [L("Weergave"), L("Accentkleur"), L("Effect")] + UITheme.allCases.map(\.title) + UIEffect.allCases.map(\.title), jump: page(.settings, "style"), symbol: "paintpalette"),
             Entry(title: L("Taal"), words: ["English", "Nederlands"], jump: page(.settings, "general"), symbol: "globe"),
             Entry(title: L("Leid me rond"), words: [L("Hoe werkt Curviko?")], jump: page(.settings, "general"), symbol: "questionmark.circle"),
             Entry(title: L("Openen bij inloggen"), jump: page(.settings, "general"), symbol: "power"),
@@ -156,7 +156,10 @@ struct SearchSheet: View {
                 ScrollViewReader { reader in
                     ScrollView {
                         LazyVStack(spacing: 2) {
-                            ForEach(Array(hits.enumerated()), id: \.element.id) { i, hit in row(hit, on: i == chosen).id(i).onTapGesture { chosen = i; pick(hits) } }
+                            ForEach(Array(hits.enumerated()), id: \.element.id) { i, hit in
+                                // A real button, so VoiceOver and the keyboard can use it too.
+                                Button { chosen = i; pick(hits) } label: { row(hit, on: i == chosen) }.buttonStyle(.plain).id(i)
+                            }
                         }
                         .padding(8)
                     }
@@ -179,7 +182,7 @@ struct SearchSheet: View {
         .padding(.horizontal, 10).padding(.vertical, 7)
         .background(RoundedRectangle(cornerRadius: 7).fill(on ? Color.accent : .clear))
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+        .accessibilityElement(children: .combine)
     }
 
     private func pick(_ hits: [SearchHit]) {

@@ -24,6 +24,7 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
         check("\(tag): geen dubbele id's", { let h = SearchIndex.hits("a", store: store); return Set(h.map(\.id)).count == h.count }())
     }
     Language.isEnglish = false
+    check("stijl van de app op naam (Wazig glas)", jumps(L("Wazig glas")).contains(.page(.settings, section: "style")))
     check("accenten maken niet uit", SearchIndex.matches("pinguin", ["Pinguïn"]) && SearchIndex.matches("PINGUÏN", ["pinguin"]))
     check("begin van een woord: kl vindt klikken, niet spoorkleuren", SearchIndex.matches("kl", ["Klikken"]) && !SearchIndex.matches("kl", ["Eigen spoorkleuren"]))
     check("eigen naam eerst", titles("geluid").first == L("Geluid bij klikken"))
@@ -65,7 +66,19 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     store.buddy = back; store.message = nil
     store.keep(OwnBuddy(name: "nog een", sit: CursorDesign.sticker("", .emoji("🐼"))))
     check("er past er niet nog een bij, met uitleg", store.buddy.pals.count == BuddySettings.mostPals && store.message != nil)
+    // Opening a buddy file past the limit leaves no pictures behind.
+    let before = Set(ImageFiles.all)
+    var art = OwnBuddy(name: "met plaatje", sit: CursorDesign.sticker("", .emoji("🐼")))
+    let pic = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 8, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!.representation(using: .png, properties: [:])!
+    try! ImageFiles.write(pic, "extra.png"); art.sit = CursorDesign(name: "", source: .image("extra.png"), hotspot: .zero)
+    store.keep(art)
+    let after = Set(ImageFiles.all)
+    check("geen plaatjes achtergebleven", after.subtracting(before).isEmpty)
     store.message = nil
+    // A search result for a section further down scrolls the page there.
+    SearchJumper.shared.section = "about"
+    shot(ContentView(store: store, page: .settings), 920, 480, "jump-about.png")
+    check("sprong naar een stuk is gebruikt", SearchJumper.shared.section == nil)
     // The search window itself, offscreen.
     let host = NSHostingView(rootView: SearchSheet(store: store, query: "kl") { _ in }.background(Color(nsColor: .windowBackgroundColor)))
     host.frame = CGRect(x: 0, y: 0, width: 460, height: 420)

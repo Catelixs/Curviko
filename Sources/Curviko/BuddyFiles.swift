@@ -144,6 +144,8 @@ extension Store {
         if let i = all.pals.firstIndex(where: { $0.id == b.id }) { all.pals[i] = b } else {
             guard all.pals.count < BuddySettings.mostPals else {
                 message = String(format: L("Je hebt al %d eigen buddy's. Verwijder er eerst een."), BuddySettings.mostPals)
+                // Pictures of an opened file are already on disk: take them away again.
+                sweep()
                 return
             }
             all.pals.append(b)
