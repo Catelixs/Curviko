@@ -63,6 +63,7 @@ struct ContentView: View {
     @ViewState var page = Page.themes
     var part = Part.cursor
     @ObservedObject private var tour = Tour.shared
+    @ViewState private var searching = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -77,9 +78,14 @@ struct ContentView: View {
                 .padding(.leading, 46).allowsHitTesting(false)
                 Picker(L("Pagina"), selection: $page) { ForEach(Page.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().controlSize(.large).fixedSize().tourSpot(.tabs)
-                Button { store.undo() } label: { Image(systemName: "arrow.uturn.backward").font(.title3) }
-                    .buttonStyle(.borderless).keyboardShortcut("z").disabled(!store.canUndo)
-                    .help(L("Maak ongedaan (⌘Z)")).accessibilityLabel(L("Maak ongedaan"))
+                HStack(spacing: 14) {
+                    Button { searching = true } label: { Image(systemName: "magnifyingglass").font(.title3) }
+                        .buttonStyle(.borderless).keyboardShortcut("f")
+                        .help(L("Zoeken (⌘F)")).accessibilityLabel(L("Zoeken"))
+                    Button { store.undo() } label: { Image(systemName: "arrow.uturn.backward").font(.title3) }
+                        .buttonStyle(.borderless).keyboardShortcut("z").disabled(!store.canUndo)
+                        .help(L("Maak ongedaan (⌘Z)")).accessibilityLabel(L("Maak ongedaan"))
+                }
             }
             .padding(.horizontal, 20).frame(height: 52)
             Divider()
@@ -108,8 +114,20 @@ struct ContentView: View {
         .alert("Curviko", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
             Button(L("Oké")) {}
         } message: { Text(store.message ?? "") }
+        .sheet(isPresented: $searching) { SearchSheet(store: store) { go($0) } }
     }
 
+    /// Opens the place of a search result.
+    private func go(_ jump: SearchJump) {
+        let jumper = SearchJumper.shared
+        switch jump {
+        case .page(let p, let section): page = p; jumper.section = section
+        case .part(let p): page = .customize; jumper.part = p
+        case .trail(let t): store.effects.trail = t; page = .customize; jumper.part = .trail
+        case .click(let c): store.effects.click = c; page = .customize; jumper.part = .click
+        case .theme(let id): if let t = store.themes.first(where: { $0.id == id }) { store.apply(t) }; page = .themes
+        }
+    }
 }
 
 /// The colored part at the top of a page.
@@ -386,6 +404,7 @@ struct CustomizeView: View {
     @ObservedObject var store: Store
     @ViewState var part = Part.cursor
     @ViewState private var naming = false
+    @ObservedObject private var jumper = SearchJumper.shared
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -411,6 +430,14 @@ struct CustomizeView: View {
             .padding(.horizontal, 20).padding(.top, 16)
         }
         .modifier(SaveTheme(store: store, isPresented: $naming))
+        .onAppear { take() }
+        .onChange(of: jumper.part) { take() }
+    }
+
+    private func take() {
+        guard let p = jumper.part else { return }
+        part = p
+        jumper.part = nil
     }
 
     /// The steps, each with what is chosen there now.
@@ -1208,6 +1235,7 @@ struct SettingsView: View {
                 }
                 Picker(L("Effect"), selection: pref(\.uiEffect)) { ForEach(UIEffect.allCases) { Text($0.title).tag($0) } }
             } header: { Text(L("Stijl van de app")) } footer: { Text(L("Alleen dit venster verandert, je cursors en effecten niet.")) }
+            .id("style")
             Section(L("Algemeen")) {
                 Picker(L("Taal"), selection: pref(\.language)) { ForEach(Language.allCases) { Text($0.title).tag($0) } }
                 LabeledContent(L("Hoe werkt Curviko?")) { Button(L("Leid me rond")) { Tour.shared.start() } }
@@ -1218,6 +1246,7 @@ struct SettingsView: View {
                     Text(L("Zonder pictogram open je dit venster door Curviko nog eens te starten."))
                 }
             }
+            .id("general")
             Section(L("Cursor")) {
                 Toggle(L("Gebruik eigen cursors"), isOn: Binding(get: { store.cursorsEnabled }, set: { store.cursorsEnabled = $0 }))
                 let off = !store.cursorsEnabled || store.design(for: .arrow) == nil
@@ -1236,6 +1265,7 @@ struct SettingsView: View {
                 }
                 .disabled(!store.cursorsEnabled)
             }
+            .id("cursor")
             Section(L("Effecten")) {
                 Toggle(L("Toon effecten"), isOn: Binding(get: { store.effects.enabled }, set: { store.effects.enabled = $0 }))
                 Toggle(isOn: Binding(get: { store.effects.pauseInFullScreen }, set: { store.effects.pauseInFullScreen = $0 })) {
@@ -1258,6 +1288,7 @@ struct SettingsView: View {
                 }
                 if NSScreen.screens.count > 1 || store.prefs.mainScreenOnly { Toggle(L("Alleen op het hoofdscherm"), isOn: pref(\.mainScreenOnly)) }
             }
+            .id("effects")
             Section {
                 HStack {
                     Button(L("Exporteer…"), action: export)
@@ -1266,6 +1297,7 @@ struct SettingsView: View {
                     Button(L("Alles terug naar het begin…"), role: .destructive) { resetting = true }
                 }
             } header: { Text(L("Reservekopie")) } footer: { Text(L("Alle eigen cursors, thema's en instellingen in één bestand.")) }
+            .id("backup")
             Section(L("Over Curviko")) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -1330,8 +1362,10 @@ struct SettingsView: View {
                     Button(L("Stop Curviko")) { NSApp.terminate(nil) }
                 }
             }
+            .id("about")
         }
         .formStyle(.grouped)
+        .modifier(SectionJumps())
         // The theme of the window shows around the groups.
         .scrollContentBackground(store.prefs.uiTheme == .standard ? .automatic : .hidden)
         .frame(maxWidth: 640)

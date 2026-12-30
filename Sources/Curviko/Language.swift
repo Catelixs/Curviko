@@ -24,6 +24,9 @@ enum Language: String, Codable, CaseIterable, Identifiable {
 
     /// For a new language: add a case and a second table.
     static let table: [String: String] = [
+        "Zoeken": "Search", "Zoeken (⌘F)": "Search (⌘F)", "Zoek een instelling, thema of effect": "Search for a setting, theme or effect",
+        "Bijvoorbeeld: spoor, confetti, sneltoetsen of taal.": "For example: trail, confetti, shortcuts or language.",
+        "Niets gevonden. Probeer een ander woord.": "Nothing found. Try another word.",
         // Buddies and pixel art
         "Vlinder": "Butterfly", "Kever": "Beetle",
         "Spin": "Spider", "Vonkkat": "Spark cat", "Rode vos": "Red fox", "Pinguïn": "Penguin", "Sterrenbeer": "Star bear", "Spruitje": "Sprout",

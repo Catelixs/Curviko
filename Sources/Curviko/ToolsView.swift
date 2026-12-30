@@ -21,6 +21,7 @@ struct ToolsView: View {
                 toggle(.presentation, L("Markering en duidelijke klikken, ook in schermvullende apps."), isOn: mode(.presentation))
                 toggle(.game, L("Alle effecten, markering en geluiden uit. Je eigen cursor blijft."), isOn: mode(.game))
             }
+            .id("now")
             Section(L("Altijd")) {
                 if let reason = waiting { BlockerRow(blocker: reason, isCard: false) }
                 toggle(.highlight, store.mode == .presentation ? L("De presentatiestand zet dit al aan.") : L("Een vaste cirkel rond je cursor."),
@@ -46,15 +47,18 @@ struct ToolsView: View {
                     }
                 }
             }
-            SpeechSection(store: store)
+            .id("always")
+            SpeechSection(store: store).id("speech")
             Section {
                 ForEach(ShortcutAction.allCases) { a in
                     LabeledContent { ShortcutField(store: store, action: a) } label: { HStack(spacing: 8) { Image(systemName: a.symbol).frame(width: 22); Text(a.title) } }
                 }
                 if !store.prefs.keys.isEmpty { Button(L("Standaard sneltoetsen")) { store.prefs.keys = [:] } }
             } header: { Text(L("Sneltoetsen")) } footer: { Text(L("Ze werken in elke app. Klik op een sneltoets om hem te veranderen.")) }
+            .id("keys")
         }
         .formStyle(.grouped)
+        .modifier(SectionJumps())
         .frame(maxWidth: 640)
         .onDisappear { KeyRecorder.shared.stop() }
     }
