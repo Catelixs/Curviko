@@ -296,11 +296,16 @@ private struct Hero: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(L("Nu in gebruik")).font(.callout).foregroundStyle(.secondary)
-                Text(store.themes.first { store.isCurrent($0) }.map(store.title) ?? L("Jouw mix")).font(.title.bold()).lineLimit(1)
+                Text((store.state.themes.first { store.isCurrent($0) } ?? store.themes.first { store.isCurrent($0) }).map(store.title) ?? L("Jouw mix")).font(.title.bold()).lineLimit(1)
                 Text(store.summary).foregroundStyle(.secondary).lineLimit(1)
                 HStack(spacing: 10) {
                     Button(action: customize) { Label(L("Aanpassen"), systemImage: "slider.horizontal.3") }.buttonStyle(.borderedProminent)
                     if !isSaved { Button(L("Bewaar als thema"), action: save) }
+                    // Your own theme can go to a friend straight from here; before, only a right click could.
+                    if let own = store.state.themes.first(where: { store.isCurrent($0) }) {
+                        Button { store.export(own) } label: { Label(L("Deel…"), systemImage: "square.and.arrow.up") }
+                            .help(L("Delen als bestand…"))
+                    }
                     Button { store.surprise() } label: { Label(L("Verras me"), systemImage: "dice") }
                     // A safe way out while trying things: the plain macOS cursor, and ⌘Z brings the theme back.
                     if let plain = Catalog.theme(1), !store.isCurrent(plain) {
@@ -394,6 +399,14 @@ private struct ThemeCard: View {
                 Image(systemName: "slider.horizontal.3").frame(width: 28, height: 28).background(.regularMaterial, in: Circle()).padding(8).contentShape(Rectangle())
             }
             .buttonStyle(.plain).opacity(hovering ? 1 : 0).help(L("Aanpassen")).accessibilityLabel(name + ": " + L("Aanpassen"))
+        }
+        .overlay(alignment: .topTrailing) {
+            if store.state.themes.contains(theme) {
+                Button { store.export(theme) } label: {
+                    Image(systemName: "square.and.arrow.up").frame(width: 28, height: 28).background(.regularMaterial, in: Circle()).padding(8).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).opacity(hovering ? 1 : 0).help(L("Delen als bestand…")).accessibilityLabel(name + ": " + L("Deel…"))
+            }
         }
         .onHover { hovering = $0 }
     }

@@ -39,6 +39,21 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
         check("minder transparantie (\(dark ? "donker" : "licht")): glas wordt vast", see.isTranslucent && !solid.isTranslucent && !solid.isPlain && solid.colours.allSatisfy { $0.alphaComponent == 1 })
     }
     check("minder transparantie: andere thema's blijven gelijk", UITheme.allCases.filter { $0 != .blur }.allSatisfy { t in var p = Preferences(); p.uiTheme = t; return UIStyle(p, dark: true, solid: true) == UIStyle(p, dark: true) })
+    // Share: your own theme in use shows a share button, also in Dutch in the smallest window.
+    store.apply(store.themes[3]); store.saveTheme(named: "Mijn mooie thema")
+    check("eigen thema in gebruik", store.state.themes.contains { store.isCurrent($0) })
+    func shot<V: View>(_ v: V, _ w: Double, _ h: Double, _ n: String) {
+        let win = NSWindow(contentRect: CGRect(x: -5000, y: 0, width: w, height: h), styleMask: [.titled], backing: .buffered, defer: false)
+        win.isReleasedWhenClosed = false; win.appearance = NSAppearance(named: .aqua)
+        let host = NSHostingView(rootView: v.frame(width: w, height: h).background(Color(nsColor: .windowBackgroundColor))); win.contentView = host; host.layoutSubtreeIfNeeded(); RunLoop.main.run(until: Date() + 0.3)
+        let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds)!; host.cacheDisplay(in: host.bounds, to: rep)
+        try! rep.representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent(n)); win.close()
+    }
+    store.prefs.language = .dutch; Language.isEnglish = false
+    shot(ContentView(store: store, page: .themes), 920, 480, "share-nl.png")
+    store.prefs.language = .english; Language.isEnglish = true
+    shot(ContentView(store: store, page: .themes), 920, 480, "share-en.png")
+    store.prefs.language = .dutch; Language.isEnglish = false
     // The search window itself, offscreen.
     let host = NSHostingView(rootView: SearchSheet(store: store, query: "kl") { _ in }.background(Color(nsColor: .windowBackgroundColor)))
     host.frame = CGRect(x: 0, y: 0, width: 460, height: 420)
