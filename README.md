@@ -116,7 +116,7 @@ Curviko is one of a few small, free apps that give your Mac a look of its own. *
 | <img src="docs/images/apps/Velieko.png" width="40"> | **[Velieko](https://github.com/Catelixs/Velieko)** | Live wallpapers: your own videos and photos, or calm moving landscapes. |
 | <img src="docs/images/apps/Widiko.png" width="40"> | **[Widiko](https://github.com/Catelixs/Widiko)** | Desktop widgets you design yourself: clocks, weather, calendar, photos and more. |
 | <img src="docs/images/apps/Ikooniko.png" width="40"> | **[Ikooniko](https://github.com/Catelixs/Ikooniko)** | Other icons for your apps and folders, and packs that restyle your whole Mac. |
-| <img src="docs/images/apps/Dockiko.png" width="40"> | **Dockiko** | Coming soon: give your Dock a look of its own. |
+| <img src="docs/images/apps/Dockiko.png" width="40"> | **[Dockiko](https://github.com/Catelixs/Dockiko)** | A Dock of your own, with looks, animations and tidy groups. |
 
 <details>
 <summary><b>For developers</b></summary>
