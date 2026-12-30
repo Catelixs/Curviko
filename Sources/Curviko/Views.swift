@@ -65,6 +65,7 @@ struct ContentView: View {
     @ObservedObject private var tour = Tour.shared
     @ViewState private var searching = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var solid
 
     var body: some View {
         VStack(spacing: 0) {
@@ -103,7 +104,7 @@ struct ContentView: View {
         }
         .accessibilityHidden(tour.step != nil)
         .overlayPreferenceValue(TourSpots.self) { TourView(spots: $0) }
-        .background(ThemeBackground(style: UIStyle(store.prefs, dark: scheme == .dark)))
+        .background(ThemeBackground(style: UIStyle(store.prefs, dark: scheme == .dark, solid: solid)))
         .onChange(of: tour.page) { _, new in if let new { page = new; tour.page = nil } }
         .onAppear { if let new = tour.page { page = new; tour.page = nil } }
         // A new language reaches every text this way.

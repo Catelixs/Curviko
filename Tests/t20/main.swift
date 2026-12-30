@@ -32,6 +32,13 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
         let name = store.title(t)
         check("thema op naam: \(name)", jumps(name).contains(.theme(t.id)))
     }
+    // Reduce transparency: the glass theme becomes solid, other themes stay as they are.
+    var glass = Preferences(); glass.uiTheme = .blur
+    for dark in [false, true] {
+        let see = UIStyle(glass, dark: dark), solid = UIStyle(glass, dark: dark, solid: true)
+        check("minder transparantie (\(dark ? "donker" : "licht")): glas wordt vast", see.isTranslucent && !solid.isTranslucent && !solid.isPlain && solid.colours.allSatisfy { $0.alphaComponent == 1 })
+    }
+    check("minder transparantie: andere thema's blijven gelijk", UITheme.allCases.filter { $0 != .blur }.allSatisfy { t in var p = Preferences(); p.uiTheme = t; return UIStyle(p, dark: true, solid: true) == UIStyle(p, dark: true) })
     // The search window itself, offscreen.
     let host = NSHostingView(rootView: SearchSheet(store: store, query: "kl") { _ in }.background(Color(nsColor: .windowBackgroundColor)))
     host.frame = CGRect(x: 0, y: 0, width: 460, height: 420)

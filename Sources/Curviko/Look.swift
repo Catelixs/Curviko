@@ -60,9 +60,19 @@ struct UIStyle: Equatable {
 
     init() {}
 
-    init(_ prefs: Preferences, dark: Bool) {
+    /// `solid` follows "Reduce transparency" of macOS: the see-through theme then gets a solid colour of its own.
+    init(_ prefs: Preferences, dark: Bool, solid: Bool = false) {
         self.init(prefs.uiTheme, dark: dark)
         if prefs.uiEffect != .theme { effect = prefs.uiEffect }
+        if solid { makeSolid() }
+    }
+
+    mutating func makeSolid() {
+        guard isTranslucent else { return }
+        isTranslucent = false
+        isPlain = false
+        // The colour the glass looks like most of the time, without what is behind it.
+        colours = dark ? [Self.c(0.10, 0.12, 0.18), Self.c(0.13, 0.16, 0.24)] : [Self.c(0.90, 0.93, 0.98), Self.c(0.84, 0.89, 0.96)]
     }
 
     /// Every theme has a light and a dark version.
@@ -405,6 +415,7 @@ struct UIThemeCard: View {
 struct AppStylePicker: View {
     @ObservedObject var store: Store
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var solid
 
     var body: some View {
         let now = store.prefs.uiTheme
@@ -430,6 +441,9 @@ struct AppStylePicker: View {
             }
         }
         .padding(.vertical, 4)
+        if solid && now == .blur {
+            Text(L("macOS staat op ‘Verminder transparantie’, dus Wazig glas krijgt een vaste kleur.")).font(.caption).foregroundStyle(.secondary)
+        }
     }
 }
 

@@ -27,6 +27,7 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         "Zoeken": "Search", "Zoeken (⌘F)": "Search (⌘F)", "Zoek een instelling, thema of effect": "Search for a setting, theme or effect",
         "Bijvoorbeeld: spoor, confetti, sneltoetsen of taal.": "For example: trail, confetti, shortcuts or language.",
         "Niets gevonden. Probeer een ander woord.": "Nothing found. Try another word.",
+        "macOS staat op ‘Verminder transparantie’, dus Wazig glas krijgt een vaste kleur.": "macOS is set to ‘Reduce transparency’, so Blurred Blur gets a solid colour.",
         // Buddies and pixel art
         "Vlinder": "Butterfly", "Kever": "Beetle",
         "Spin": "Spider", "Vonkkat": "Spark cat", "Rode vos": "Red fox", "Pinguïn": "Penguin", "Sterrenbeer": "Star bear", "Spruitje": "Sprout",
