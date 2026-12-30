@@ -77,6 +77,8 @@ enum SearchIndex {
     private static func fold(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
 
     static func hits(_ query: String, store: Store) -> [SearchHit] {
+        // Nobody types more; pasting a whole text should not make every key slow.
+        let query = String(query.prefix(100))
         var out: [SearchHit] = []
         // A setting whose own name matches comes before one that only matches by its extra words.
         let found = entries.enumerated().filter { matches(query, [$0.element.title] + $0.element.words) }
@@ -138,7 +140,7 @@ struct SearchSheet: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(L("Zoek een instelling, thema of effect"), text: $query)
+                TextField(L("Zoek een instelling, thema of effect"), text: Binding(get: { query }, set: { query = String($0.prefix(100)) }))
                     .textFieldStyle(.plain).font(.title3).focused($focused)
                     .onSubmit { pick(hits) }
                     .onKeyPress(.downArrow) { chosen = min(chosen + 1, max(hits.count - 1, 0)); return .handled }

@@ -185,6 +185,38 @@ MainActor.assumeIsolated {
     for _ in 0..<50 { UserDefaults.standard.set(NuvikoCoffee.version, forKey: NuvikoCoffee.hiddenKey) }
     check("koffie-× 50 keer: blijft weg", UserDefaults.standard.string(forKey: NuvikoCoffee.hiddenKey) == NuvikoCoffee.version)
     UserDefaults.standard.removeObject(forKey: NuvikoCoffee.hiddenKey)
+    // 1.8.0: search. 1000 own themes, a query of 10 000 letters, and 2000 searches as fast as someone types.
+    let keepAll = try! store.export()
+    let tSave = CACurrentMediaTime()
+    for i in 0..<1000 { store.saveTheme(named: "Thema \(i) " + String(repeating: "lang ", count: 40)) }
+    check(String(format: "1000 thema's bewaren: %.1f s", CACurrentMediaTime() - tSave), store.state.themes.count >= 1000)
+    var tSearch = CACurrentMediaTime()
+    let huge = SearchIndex.hits(String(repeating: "spoor ", count: 1700), store: store)
+    let hugeTime = CACurrentMediaTime() - tSearch
+    tSearch = CACurrentMediaTime()
+    var found = 0
+    let typed = Array("confetti thema 99 sneltoetsen")
+    for i in 0..<2000 { found += SearchIndex.hits(String(typed.prefix(i % typed.count + 1)), store: store).count }
+    let perSearch = (CACurrentMediaTime() - tSearch) / 2000
+    check(String(format: "zoeken: 10 000 tekens %.0f ms, 2000× zoeken bij 1039 thema's %.1f ms per keer", hugeTime * 1000, perSearch * 1000), hugeTime < 0.1 && perSearch < 0.05 && found > 0 && huge.count < 100)
+    store.restore(from: keepAll)
+    // Search results 100× quickly in a row: always lands on the last one.
+    for i in 0..<100 { SearchJumper.shared.part = i % 2 == 0 ? .click : .trail; SearchJumper.shared.section = "keys" }
+    check("100 sprongen snel: de laatste wint", SearchJumper.shared.part == .trail)
+    SearchJumper.shared.part = nil; SearchJumper.shared.section = nil
+    // Reduce transparency flipped 1000 times: only cheap work, same result each time.
+    var glassPrefs = Preferences(); glassPrefs.uiTheme = .blur
+    let tGlass = CACurrentMediaTime()
+    var styles = Set<Bool>()
+    for i in 0..<1000 { styles.insert(UIStyle(glassPrefs, dark: i % 3 == 0, solid: i % 2 == 0).isTranslucent) }
+    check(String(format: "minder transparantie 1000× wisselen: %.0f ms", (CACurrentMediaTime() - tGlass) * 1000), styles == [true, false] && CACurrentMediaTime() - tGlass < 0.5)
+    // 300 own buddies added as fast as possible: stops at the limit, says why, leaves no pictures.
+    let keepBuddy = store.buddy, picsBefore = Set(ImageFiles.all)
+    let tPals = CACurrentMediaTime()
+    for i in 0..<300 { store.keep(OwnBuddy(name: "p\(i)", sit: CursorDesign.sticker("", .emoji("🦊")))) }
+    check(String(format: "300 eigen buddy's snel: stopt op %d, %.1f s", store.buddy.pals.count, CACurrentMediaTime() - tPals), store.buddy.pals.count == BuddySettings.mostPals && store.message != nil && CACurrentMediaTime() - tPals < 30)
+    store.message = nil; store.buddy = keepBuddy; store.sweep()
+    check("buddy's terug: geen plaatjes over", Set(ImageFiles.all).subtracting(picsBefore).isEmpty)
     print("traagst per actie:", worst.sorted { $0.value > $1.value }.prefix(10).map { "\($0.key) \(Int($0.value * 1000)) ms" }.joined(separator: ", "))
     print("acties:", counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
     SystemCursor.shared.restoreAll(); w.close()
