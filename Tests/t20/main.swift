@@ -79,6 +79,14 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
     SearchJumper.shared.section = "about"
     shot(ContentView(store: store, page: .settings), 920, 480, "jump-about.png")
     check("sprong naar een stuk is gebruikt", SearchJumper.shared.section == nil)
+    // Safety: a backup with names of a megabyte gets names of at most 60 letters.
+    do {
+        var raw = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(store.state)) as! [String: Any]
+        let long = String(repeating: "x", count: 1_000_000)
+        var themes = raw["themes"] as! [[String: Any]]; themes[0]["name"] = long; raw["themes"] = themes
+        let state = try! AppState.decode(JSONSerialization.data(withJSONObject: raw))
+        check("veiligheid: lange naam uit een reservekopie ingekort", state.themes[0].name.count == 60)
+    }
     // The search window itself, offscreen.
     let host = NSHostingView(rootView: SearchSheet(store: store, query: "kl") { _ in }.background(Color(nsColor: .windowBackgroundColor)))
     host.frame = CGRect(x: 0, y: 0, width: 460, height: 420)

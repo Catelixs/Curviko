@@ -434,6 +434,10 @@ struct AppState: Codable {
         for i in state.themes.indices { state.themes[i].effects = state.themes[i].effects.limited() }
         state.scale = state.scale.isFinite ? min(max(state.scale, 0.5), 2.5) : 1
         state.designs = state.designs.map { $0.limited() }
+        // Names as long as the app itself allows: a backup with a name of megabytes would make search and every list slow.
+        for i in state.themes.indices where state.themes[i].name.count > 60 { state.themes[i].name = String(state.themes[i].name.prefix(60)) }
+        for i in state.designs.indices where state.designs[i].name.count > 60 { state.designs[i].name = String(state.designs[i].name.prefix(60)) }
+        for i in state.buddy.pals.indices where state.buddy.pals[i].name.count > 60 { state.buddy.pals[i].name = String(state.buddy.pals[i].name.prefix(60)) }
         state.prefs.tools = state.prefs.tools.limited()
         func fit(_ v: Double, _ r: ClosedRange<Double>) -> Double { v.isFinite ? min(max(v, r.lowerBound), r.upperBound) : 1 }
         state.prefs.speech.speed = fit(state.prefs.speech.speed, 0.5...2)
