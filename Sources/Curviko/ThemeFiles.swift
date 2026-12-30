@@ -52,7 +52,7 @@ enum ThemeFile {
             let new = UUID()
             ids[d.id] = new
             d.id = new
-            d.name = String(d.name.prefix(60))
+            d.name = d.name.limited(60)
             d.source = renamed(d.source)
             if var p = d.pressed { p.source = renamed(p.source); d.pressed = p }
             if var p = d.idle { p.source = renamed(p.source); d.idle = p }
@@ -60,7 +60,7 @@ enum ThemeFile {
         }
         var t = c.theme
         t.id = UUID()
-        t.name = String(t.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+        t.name = t.name.trimmingCharacters(in: .whitespacesAndNewlines).limited(60)
         if t.name.isEmpty { t.name = L("Thema van een vriend") }
         let known = Set(builtIn.map(\.id))
         // Only the three roles, and only cursors that are in the file or in the app.
@@ -130,9 +130,17 @@ extension EffectSettings {
 
 extension Store {
     /// Saves a theme as a file, to send to somebody.
+    /// Never a hidden file: no dot in front, no folders, and never without a name.
+    static func fileName(_ title: String) -> String {
+        var name = title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        while name.hasPrefix(".") || name.hasPrefix(" ") { name.removeFirst() }
+        if name.isEmpty { name = L("Thema") }
+        return name + "." + ThemeFile.ending
+    }
+
     func export(_ theme: Theme) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = title(theme).replacingOccurrences(of: "/", with: "-") + "." + ThemeFile.ending
+        panel.nameFieldStringValue = Self.fileName(title(theme))
         panel.allowedContentTypes = [ThemeFile.type]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try ThemeFile.write(theme, own: state.designs).write(to: url, options: .atomic) } catch { message = L("Opslaan mislukt") + ": " + error.localizedDescription }

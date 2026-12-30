@@ -615,7 +615,7 @@ final class Store: ObservableObject {
 
     /// The same limit as a theme from a file: a pasted page of text stays a name that fits in a tile and the menu.
     static func themeName(_ name: String) -> String {
-        String(name.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)).trimmingCharacters(in: .whitespaces)
+        name.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines).limited(60).trimmingCharacters(in: .whitespaces)
     }
 
     func rename(_ theme: Theme, to name: String) {

@@ -88,6 +88,9 @@ func memory() -> Double { var i = task_vm_info_data_t(), n = mach_msg_type_numbe
     // 1.8.0: no copy at all. Say once that logging in again brings the macOS arrow back, instead of failing every time.
     check("4: zonder kopie: één keer melden, niet steeds mislukken", r2 && sc.missingOriginal)
     sc.missingOriginal = false
+    // Break: ten times again does not say it again.
+    for _ in 0..<10 { _ = sc.restore(.arrow) }
+    check("4: tien keer opnieuw: niet nog eens melden", !sc.missingOriginal)
     try? fm.removeItem(at: saved); try! fm.moveItem(at: aside, to: saved)
     // With the copy back, put the real arrow back for this Mac.
     _ = sc.apply(a, to: .arrow)

@@ -86,6 +86,20 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
         var themes = raw["themes"] as! [[String: Any]]; themes[0]["name"] = long; raw["themes"] = themes
         let state = try! AppState.decode(JSONSerialization.data(withJSONObject: raw))
         check("veiligheid: lange naam uit een reservekopie ingekort", state.themes[0].name.count == 60)
+        // Break: one letter with 200 000 accents counts as one letter for Swift.
+        let zalgo = "e" + String(repeating: "\u{0301}", count: 200_000)
+        themes[0]["name"] = String(repeating: zalgo, count: 5)
+        var empty = themes[0]; empty["id"] = UUID().uuidString; empty["name"] = "  "; themes.append(empty)
+        raw["themes"] = themes
+        let st2 = try! AppState.decode(JSONSerialization.data(withJSONObject: raw))
+        check("break: naam met duizenden accenten ingekort", st2.themes[0].name.unicodeScalars.count <= 480)
+        check("break: lege naam wordt Thema, geen verborgen bestand", st2.themes.last?.name == L("Thema"))
+        check("break: hernoemen met duizenden accenten ingekort", Store.themeName(zalgo + zalgo).unicodeScalars.count <= 480)
+        let t0 = CACurrentMediaTime()
+        _ = SearchIndex.hits(String(repeating: zalgo, count: 3), store: store)
+        check(String(format: "break: zoeken met duizenden accenten %.0f ms", (CACurrentMediaTime() - t0) * 1000), CACurrentMediaTime() - t0 < 0.05)
+        check("break: deelnaam nooit verborgen of met mappen", [".verborgen", "../../x", " . ", ""].map(Store.fileName).allSatisfy { !$0.hasPrefix(".") && !$0.contains("/") && $0.hasSuffix("." + ThemeFile.ending) })
+        check("emoji-familie blijft heel", "👨‍👩‍👧‍👦 thuis".limited(60) == "👨‍👩‍👧‍👦 thuis")
     }
     // The search window itself, offscreen.
     let host = NSHostingView(rootView: SearchSheet(store: store, query: "kl") { _ in }.background(Color(nsColor: .windowBackgroundColor)))

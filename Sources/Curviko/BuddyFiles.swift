@@ -31,7 +31,7 @@ enum BuddyFile {
             return d
         }
         new.id = UUID()
-        new.name = String(new.name.prefix(60))
+        new.name = new.name.limited(60)
         new.sit = renamed(new.sit)
         new.walk = new.walk.map(renamed)
         new.sleep = new.sleep.map(renamed)
@@ -139,7 +139,7 @@ extension Store {
     func keep(_ b: OwnBuddy) {
         var all = buddy
         var b = b
-        b.name = b.name.trimmingCharacters(in: .whitespaces)
+        b.name = b.name.limited(60).trimmingCharacters(in: .whitespacesAndNewlines)
         if b.name.isEmpty { b.name = L("Mijn buddy") }
         if let i = all.pals.firstIndex(where: { $0.id == b.id }) { all.pals[i] = b } else {
             guard all.pals.count < BuddySettings.mostPals else {

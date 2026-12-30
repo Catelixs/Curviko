@@ -1,5 +1,15 @@
 import SwiftUI
 
+extension String {
+    /// At most `count` letters, and never a letter with thousands of accents on it: Swift counts that as one letter,
+    /// but drawing or searching it is slow.
+    func limited(_ count: Int) -> String {
+        let scalars = unicodeScalars
+        let short = scalars.count > count * 8 ? String(String.UnicodeScalarView(scalars.prefix(count * 8))) : self
+        return String(short.prefix(count))
+    }
+}
+
 /// Where a search result takes you.
 enum SearchJump: Equatable {
     case page(Page, section: String? = nil)
@@ -78,7 +88,7 @@ enum SearchIndex {
 
     static func hits(_ query: String, store: Store) -> [SearchHit] {
         // Nobody types more; pasting a whole text should not make every key slow.
-        let query = String(query.prefix(100))
+        let query = query.limited(100)
         var out: [SearchHit] = []
         // A setting whose own name matches comes before one that only matches by its extra words.
         let found = entries.enumerated().filter { matches(query, [$0.element.title] + $0.element.words) }
@@ -140,7 +150,7 @@ struct SearchSheet: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(L("Zoek een instelling, thema of effect"), text: Binding(get: { query }, set: { query = String($0.prefix(100)) }))
+                TextField(L("Zoek een instelling, thema of effect"), text: Binding(get: { query }, set: { query = $0.limited(100) }))
                     .textFieldStyle(.plain).font(.title3).focused($focused)
                     .onSubmit { pick(hits) }
                     .onKeyPress(.downArrow) { chosen = min(chosen + 1, max(hits.count - 1, 0)); return .handled }

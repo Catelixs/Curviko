@@ -435,9 +435,13 @@ struct AppState: Codable {
         state.scale = state.scale.isFinite ? min(max(state.scale, 0.5), 2.5) : 1
         state.designs = state.designs.map { $0.limited() }
         // Names as long as the app itself allows: a backup with a name of megabytes would make search and every list slow.
-        for i in state.themes.indices where state.themes[i].name.count > 60 { state.themes[i].name = String(state.themes[i].name.prefix(60)) }
-        for i in state.designs.indices where state.designs[i].name.count > 60 { state.designs[i].name = String(state.designs[i].name.prefix(60)) }
-        for i in state.buddy.pals.indices where state.buddy.pals[i].name.count > 60 { state.buddy.pals[i].name = String(state.buddy.pals[i].name.prefix(60)) }
+        for i in state.themes.indices {
+            state.themes[i].name = state.themes[i].name.limited(60)
+            // An empty name would be shared as a hidden file.
+            if state.themes[i].name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { state.themes[i].name = L("Thema") }
+        }
+        for i in state.designs.indices { state.designs[i].name = state.designs[i].name.limited(60) }
+        for i in state.buddy.pals.indices { state.buddy.pals[i].name = state.buddy.pals[i].name.limited(60) }
         state.prefs.tools = state.prefs.tools.limited()
         func fit(_ v: Double, _ r: ClosedRange<Double>) -> Double { v.isFinite ? min(max(v, r.lowerBound), r.upperBound) : 1 }
         state.prefs.speech.speed = fit(state.prefs.speech.speed, 0.5...2)
