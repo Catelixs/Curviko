@@ -217,6 +217,22 @@ MainActor.assumeIsolated {
     check(String(format: "300 eigen buddy's snel: stopt op %d, %.1f s", store.buddy.pals.count, CACurrentMediaTime() - tPals), store.buddy.pals.count == BuddySettings.mostPals && store.message != nil && CACurrentMediaTime() - tPals < 30)
     store.message = nil; store.buddy = keepBuddy; store.sweep()
     check("buddy's terug: geen plaatjes over", Set(ImageFiles.all).subtracting(picsBefore).isEmpty)
+    // The calm style: "More" opened and closed fast on every page that has one, while it is on screen.
+    let tMore = CACurrentMediaTime(), windowsMore = NSApp.windows.count, mMore = memory()
+    for (i, page) in [(Part.effect, "more-blur"), (.trail, "more-trail"), (.click, "more-click")].enumerated() {
+        (w.contentView as? NSHostingView<ContentView>)?.rootView = ContentView(store: store, page: .customize, part: page.0); spin(0.05)
+        for k in 0..<150 { UserDefaults.standard.set(k % 2 == 0, forKey: page.1); if k % 10 == i { spin(0.002) } }
+    }
+    (w.contentView as? NSHostingView<ContentView>)?.rootView = ContentView(store: store, page: .buddies); spin(0.05)
+    for k in 0..<150 { UserDefaults.standard.set(k % 2 == 0, forKey: "more-buddy"); if k % 10 == 0 { spin(0.002) } }
+    spin(0.1)
+    check(String(format: "Meer 600× open en dicht: %.1f s, +%.0f MB, vensters %d → %d", CACurrentMediaTime() - tMore, memory() - mMore, windowsMore, NSApp.windows.count),
+          CACurrentMediaTime() - tMore < 15 && NSApp.windows.count <= windowsMore + 1)
+    for k in ["more-blur", "more-trail", "more-click", "more-buddy"] { UserDefaults.standard.removeObject(forKey: k) }
+    // The colour of the main button is worked out at every redraw of the window: it must stay cheap.
+    let tLook = CACurrentMediaTime()
+    for i in 0..<10_000 { _ = FamilyLook.curviko(Color(hue: Double(i % 360) / 360, saturation: 0.5, brightness: 0.6), dark: i % 2 == 0) }
+    check(String(format: "kleur van de hoofdknop 10 000×: %.0f ms", (CACurrentMediaTime() - tLook) * 1000), CACurrentMediaTime() - tLook < 2)
     print("traagst per actie:", worst.sorted { $0.value > $1.value }.prefix(10).map { "\($0.key) \(Int($0.value * 1000)) ms" }.joined(separator: ", "))
     print("acties:", counts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
     SystemCursor.shared.restoreAll(); w.close()

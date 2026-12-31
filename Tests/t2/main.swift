@@ -53,7 +53,10 @@ func check(_ n: String, _ ok: Bool) { print(ok ? "ok  " : "FAIL", n); if !ok { f
         func all(_ v: NSView) -> [PreviewView] { (v as? PreviewView).map { [$0] } ?? v.subviews.flatMap(all) }
         func moving() -> Int { let p = all(host), a = p.map { $0.layer!.sublayers!.last!.position }; spin(0.25); return zip(p, a).filter { $0.layer!.sublayers!.last!.position != $1 }.count }
         let mouse = host.window!.frame.contains(NSEvent.mouseLocation), n = moving()
-        check("gekozen voorbeeld beweegt (\(n) van \(all(host).count))", n == 1 || (mouse && n == 2))
+        // macOS only drives a display link while the window can be seen: covered or on a dimmed screen nothing moves,
+        // which is right (it saves energy), so that case is reported, not counted as a failure.
+        if n == 0 && !w.occlusionState.contains(.visible) { print("skip gekozen voorbeeld beweegt: testvenster niet zichtbaar (bedekt of scherm uit)") }
+        else { check("gekozen voorbeeld beweegt (\(n) van \(all(host).count))", n == 1 || (mouse && n == 2)) }
         w.orderOut(nil); spin(0.3); check("stopt bij dicht venster", moving() == 0); w.close() }
     sc.restoreAll(); check("pijl hersteld", sc.read(arrow)!.size == base)
     print(fails == 0 ? "ALLES GOED" : "\(fails) MISLUKT"); exit(fails == 0 ? 0 : 1)

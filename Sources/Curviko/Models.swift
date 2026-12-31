@@ -356,7 +356,7 @@ struct Preferences: Codable, Equatable {
     /// How the window itself looks; the cursors do not change along.
     var uiTheme = UITheme.standard
     var uiEffect = UIEffect.theme
-    /// Nil follows the theme, and with the standard theme the accent color of macOS.
+    /// Nil follows the theme; the standard theme then uses the family blue.
     var accent: RGBA?
     var menuIcon = true
     var windowAtLaunch = false

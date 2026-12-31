@@ -46,12 +46,13 @@ Up to six at once. Each one follows your cursor or explores by itself: it walks 
 - **Pixel art studio** with frames for animation; export as PNG or GIF.
 - **Buddies of every kind:** a cat, dog, ghost, robot or spaceship in your own colours, pixel animals, bugs and little monsters, or your own from a photo, GIF or sprite sheet.
 - **Handy tools:** find my cursor, spotlight, highlight, presentation and game mode, hide the cursor when it rests, read selected text aloud.
-- **Automatic themes:** switch with light and dark mode, at set times, with the seasons and holidays, at random, or per app.
+- **Automatic themes** (under Tools): switch with light and dark mode, at set times, with the seasons and holidays, at random, or per app.
 - **Find anything with ⌘F:** type a word like *trail*, *confetti* or *shortcuts* and jump straight to that setting, theme or effect.
 - **Share a theme:** click **Share…** on one of your themes, or right-click it and choose **Share as File…**. Your friend double-clicks the file and has it too, with your own pictures.
 - **Plain cursor in one click:** back to the normal macOS cursor while you try things; ⌘Z brings your theme back.
 - **Light on your Mac:** nothing is drawn while the mouse rests. Save energy on battery, or turn effects off there.
 - **Your style for the window:** themes for the window itself, light or dark, and your own accent colour.
+- **Calm and clear:** rest the mouse on any slider, switch or button and it says in one line what it does. The finer sliders wait behind **More**.
 - **A short tour** the first time, and again whenever you like under Settings.
 - **English and Dutch**, to choose under Settings.
 </details>

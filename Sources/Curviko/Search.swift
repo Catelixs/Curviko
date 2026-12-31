@@ -25,13 +25,17 @@ struct SearchHit: Identifiable, Equatable {
     var place: String
     var symbol: String
     var jump: SearchJump
+    /// The "More" part to open first, when the setting found sits behind it (its `more-…` key).
+    var opens: String? = nil
 }
 
 /// Everything ⌘F can find: settings, themes and effects. The settings are a list by hand, so a new setting needs a line here.
 @MainActor
 enum SearchIndex {
     /// A setting: its title, extra words it is known by, and where it is.
-    private struct Entry { var title: String, words: [String] = [], jump: SearchJump, symbol: String }
+    private struct Entry { var title: String, words: [String] = [], jump: SearchJump, symbol: String
+        /// Words of settings behind "More", and the key of that "More"; a match on them opens it.
+        var more: [String] = [], opens: String? = nil }
 
     private static var entries: [Entry] {
         func page(_ p: Page, _ section: String? = nil) -> SearchJump { .page(p, section: section) }
@@ -39,13 +43,13 @@ enum SearchIndex {
             // Customize
             Entry(title: L("Cursor"), words: [L("Mijn cursors"), L("Foto of GIF"), L("Vorm"), L("Emoji"), L("Animatie")], jump: .part(.cursor), symbol: "cursorarrow"),
             Entry(title: L("Bewegingsonscherpte"), words: [L("Onscherpte")], jump: .part(.effect), symbol: "wind"),
-            Entry(title: L("Spoor"), words: [L("Lengte"), L("Dikte"), L("Regenboog"), L("Eigen spoorkleuren")], jump: .part(.trail), symbol: "scribble"),
+            Entry(title: L("Spoor"), words: [L("Regenboog"), L("Eigen spoorkleuren")], jump: .part(.trail), symbol: "scribble", more: [L("Lengte"), L("Dikte")], opens: "more-trail"),
             Entry(title: L("Effect bij het klikken"), words: [L("Klikken"), L("Elke klik een andere kleur"), L("Eigen klikkleur")], jump: .part(.click), symbol: "cursorarrow.click"),
             Entry(title: L("Geluid bij klikken"), words: [L("Geluid"), L("Volume")], jump: .part(.click), symbol: "speaker.wave.2"),
             Entry(title: L("Andere afbeelding als je klikt"), words: [L("Cursorgrootte bij klikken")], jump: .part(.click), symbol: "cursorarrow.rays"),
             // Buddies
             Entry(title: L("Toon buddy's"), words: [L("Buddy's"), L("Cursor Buddy")], jump: page(.buddies), symbol: "pawprint"),
-            Entry(title: L("Gedrag"), words: [L("Snelheid"), L("Afstand tot je cursor"), L("Loopt op vensters"), L("Oppakken met de muis"), L("Valt in slaap")], jump: page(.buddies), symbol: "figure.walk"),
+            Entry(title: L("Gedrag"), jump: page(.buddies), symbol: "figure.walk", more: [L("Snelheid"), L("Afstand tot je cursor"), L("Loopt op vensters"), L("Oppakken met de muis"), L("Valt in slaap")], opens: "more-buddy"),
             Entry(title: L("Maak zelf"), words: [L("Jouw buddy"), L("Importeer")], jump: page(.buddies), symbol: "paintbrush"),
             // Handy
             Entry(title: L("Vind mijn cursor"), jump: page(.tools, "now"), symbol: "scope"),
@@ -91,9 +95,10 @@ enum SearchIndex {
         let query = query.limited(100)
         var out: [SearchHit] = []
         // A setting whose own name matches comes before one that only matches by its extra words.
-        let found = entries.enumerated().filter { matches(query, [$0.element.title] + $0.element.words) }
+        let found = entries.enumerated().filter { matches(query, [$0.element.title] + $0.element.words + $0.element.more) }
         for (i, e) in found.filter({ matches(query, [$0.element.title]) }) + found.filter({ !matches(query, [$0.element.title]) }) {
-            out.append(SearchHit(id: "s\(i)", title: e.title, place: place(e.jump), symbol: e.symbol, jump: e.jump))
+            out.append(SearchHit(id: "s\(i)", title: e.title, place: place(e.jump), symbol: e.symbol, jump: e.jump,
+                                 opens: matches(query, [e.title] + e.words) ? nil : e.opens))
         }
         for t in TrailStyle.drawn where t != .none && matches(query, [t.title, L("Spoor")]) {
             out.append(SearchHit(id: "t-" + t.rawValue, title: t.title, place: place(.part(.trail)), symbol: "scribble", jump: .trail(t)))
@@ -201,6 +206,7 @@ struct SearchSheet: View {
 
     private func pick(_ hits: [SearchHit]) {
         guard hits.indices.contains(chosen) else { return }
+        if let key = hits[chosen].opens { UserDefaults.standard.set(true, forKey: key) }
         go(hits[chosen].jump)
         dismiss()
     }

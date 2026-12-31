@@ -51,7 +51,7 @@ struct UIStyle: Equatable {
     var isTranslucent = false
     var tint = NSColor.clear
     var swatch: [NSColor] = []
-    /// The standard theme leaves the window to macOS.
+    /// The window colour comes from macOS itself (`windowBackgroundColor`) instead of the theme.
     var isPlain = true
 
     private static func c(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor {
@@ -153,7 +153,8 @@ extension FamilyLook {
     /// The colour of the main button follows the theme. The text on it is white or almost black, whichever reads
     /// better; when neither reaches 4.5, the button gets a touch darker (or lighter) until it does.
     static func curviko(_ accent: Color, dark: Bool) -> FamilyLook {
-        var colour = FamilyColour.fixed(NSColor(accent), dark: dark).usingColorSpace(.sRGB) ?? .systemBlue
+        // Always solid: a see-through colour from a hand-edited file would leave the text without a button behind it.
+        var colour = (FamilyColour.fixed(NSColor(accent), dark: dark).usingColorSpace(.sRGB) ?? .systemBlue).withAlphaComponent(1)
         func lin(_ v: CGFloat) -> CGFloat { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
         func lum(_ c: NSColor) -> CGFloat { 0.2126 * lin(c.redComponent) + 0.7152 * lin(c.greenComponent) + 0.0722 * lin(c.blueComponent) }
         let black: CGFloat = 0.0072 // the luminance of white 0.08, the dark text
