@@ -142,7 +142,7 @@ struct PlayControls: View {
                     Picker(L("Beweging"), selection: $play.motion) {
                         Text(L("Geen")).tag(Playback.Motion?.none)
                         ForEach(Playback.Motion.allCases.filter { canSpin || $0 != .spin || play.motion == .spin }) { Text($0.title).tag(Playback.Motion?.some($0)) }
-                    }
+                    }.explained(L("Hoe je cursor beweegt."))
                     .labelsHidden().fixedSize()
                 }
             }
@@ -152,7 +152,7 @@ struct PlayControls: View {
                     Spacer()
                     Picker(L("Afspelen"), selection: $play.mode) {
                         ForEach(moves ? Playback.Mode.allCases : [.loop, .once]) { Text($0.title).tag($0) }
-                    }
+                    }.explained(L("Wanneer de beweging speelt."))
                     .labelsHidden().fixedSize()
                 }
                 // Pixel art has its own speed.
@@ -160,9 +160,9 @@ struct PlayControls: View {
                     HStack {
                         Text(L("Snelheid"))
                         Spacer(minLength: 12)
-                        Text(play.speed.formatted(.number.precision(.fractionLength(0...2))) + "×").foregroundStyle(.secondary).monospacedDigit()
+                        Text(play.speed.formatted(.number.precision(.fractionLength(0...2))) + "×").foregroundStyle(Color.quiet).monospacedDigit()
                         // Equal steps for slower and faster.
-                        Slider(value: Binding(get: { log2(play.speed) }, set: { play.speed = (pow(2, $0) * 20).rounded() / 20 }), in: -2...2) { Text(L("Snelheid")) }.labelsHidden().frame(width: 120)
+                        Slider(value: Binding(get: { log2(play.speed) }, set: { play.speed = (pow(2, $0) * 20).rounded() / 20 }), in: -2...2) { Text(L("Snelheid")) }.labelsHidden().frame(width: 120).explained(L("Hoe snel de beweging speelt."))
                     }
                 }
             }

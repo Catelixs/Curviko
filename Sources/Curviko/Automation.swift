@@ -154,14 +154,15 @@ final class Automator {
 }
 
 /// The page with the rules.
-struct AutomationView: View {
+/// Switching themes by itself, a theme per app and pausing in apps. A part of the page Handig, inside its form.
+struct AutomationSections: View {
     @ObservedObject var store: Store
 
     var body: some View {
         let a = store.automation
-        Form {
+        Group {
             Section {
-                Picker(selection: bind(\.mode)) { ForEach(Automation.Mode.allCases) { Text($0.title).tag($0) } } label: { Text(L("Wissel van thema")) }
+                Picker(selection: bind(\.mode)) { ForEach(Automation.Mode.allCases) { Text($0.title).tag($0) } } label: { Text(L("Wissel van thema")) }.explained(L("Kies wanneer Curviko vanzelf van thema wisselt, of zet het uit."))
                 switch a.mode {
                 case .off: EmptyView()
                 case .appearance:
@@ -170,30 +171,31 @@ struct AutomationView: View {
                 case .times:
                     ForEach(a.times.sorted { $0.minute < $1.minute }) { r in
                         HStack {
-                            DatePicker(L("Vanaf"), selection: time(r), displayedComponents: .hourAndMinute).fixedSize()
+                            DatePicker(L("Vanaf"), selection: time(r), displayedComponents: .hourAndMinute).fixedSize().explained(L("Vanaf deze tijd geldt het thema hiernaast."))
                             if a.times.contains(where: { $0.id != r.id && $0.minute == r.minute }) { Text(L("Deze tijd staat er twee keer in.")).font(.caption).foregroundStyle(.red) }
                             Spacer()
                             theme(Binding(get: { r.theme }, set: { t in change(r) { $0.theme = t } })) { EmptyView() }.labelsHidden().fixedSize()
                             remove { store.automation.times.removeAll { $0.id == r.id } }
                         }
                     }
-                    Button(L("Tijd toevoegen")) { addTime() }
+                    Button(L("Tijd toevoegen")) { addTime() }.explained(L("Voeg een tijd toe met een eigen thema."))
                 case .seasons:
                     let now = Calendar.current.dateComponents([.month, .day], from: Date())
                     if let t = Catalog.theme(Automation.season(month: now.month!, day: now.day!).theme) {
                         LabeledContent(L("Nu"), value: store.title(t))
                     }
                     Text(L("Lente, zomer, herfst en winter, met Valentijn, Halloween, Kerst en Oud en Nieuw ertussen. Elke nieuwe periode kiest Curviko het thema dat erbij hoort."))
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(Color.quiet)
                 case .shuffle:
-                    Picker(L("Wanneer"), selection: bind(\.interval)) { ForEach(Automation.Interval.allCases) { Text($0.title).tag($0) } }
+                    Picker(L("Wanneer"), selection: bind(\.interval)) { ForEach(Automation.Interval.allCases) { Text($0.title).tag($0) } }.explained(L("Hoe vaak Curviko een ander thema kiest."))
                     Text(store.hasFavorites ? L("Kiest uit je thema's met een ster.") : L("Kiest uit alle thema's. Geef minstens twee thema's een ster op de pagina Thema's om alleen daaruit te kiezen."))
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(Color.quiet)
                 }
             } header: { Text(L("Vanzelf wisselen")) } footer: {
                 if a.mode != .off { Text(L("Kies je zelf een ander thema, dan blijft dat tot de volgende wissel. Een mix die je niet had bewaard, komt als ‘Jouw mix’ bij je thema's.")) }
                 else { Text(L("Laat Curviko zelf van thema wisselen: mee met licht en donker, op vaste tijden, met de seizoenen of als verrassing.")) }
             }
+            .id("switch")
             Section {
                 ForEach(a.apps) { r in
                     let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: r.app), isPaused = store.prefs.pausedApps.contains(r.app)
@@ -201,17 +203,18 @@ struct AutomationView: View {
                         if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 22, height: 22) }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(url?.deletingPathExtension().lastPathComponent ?? r.app)
-                            if isPaused { Text(L("Werkt niet: Curviko is in deze app gepauzeerd.")).font(.caption).foregroundStyle(.secondary) }
+                            if isPaused { Text(L("Werkt niet: Curviko is in deze app gepauzeerd.")).font(.caption).foregroundStyle(Color.quiet) }
                         }
-                        if isPaused { Button(L("Niet meer pauzeren")) { store.prefs.pausedApps.removeAll { $0 == r.app } }.buttonStyle(.link).font(.caption) }
+                        if isPaused { Button(L("Niet meer pauzeren")) { store.prefs.pausedApps.removeAll { $0 == r.app } }.buttonStyle(.link).font(.caption).explained(L("Curviko werkt weer in deze app.")) }
                         Spacer()
                         theme(Binding(get: { r.theme }, set: { t in if let i = store.automation.apps.firstIndex(where: { $0.app == r.app }) { store.automation.apps[i].theme = t } })) { EmptyView() }
                             .labelsHidden().fixedSize().disabled(isPaused)
                         remove { store.automation.apps.removeAll { $0.app == r.app } }
                     }
                 }
-                Button(L("App toevoegen…"), action: addApp)
+                Button(L("App toevoegen…"), action: addApp).explained(L("Kies een app die een eigen thema krijgt."))
             } header: { Text(L("Thema per app")) } footer: { Text(L("Dit thema zie je alleen zolang de app vooraan staat. Daarna komt je gewone thema terug.")) }
+            .id("apps")
             Section {
                 ForEach(store.prefs.pausedApps, id: \.self) { id in
                     let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
@@ -220,11 +223,12 @@ struct AutomationView: View {
                         Text(url?.deletingPathExtension().lastPathComponent ?? id)
                         Spacer()
                         Button { store.prefs.pausedApps.removeAll { $0 == id } } label: { Image(systemName: "minus.circle") }
-                            .buttonStyle(.borderless).help(L("Verwijderen")).accessibilityLabel(L("Verwijderen"))
+                            .buttonStyle(.borderless).explained(L("Verwijderen")).accessibilityLabel(L("Verwijderen"))
                     }
                 }
-                Button(L("App toevoegen…"), action: addPausedApp)
+                Button(L("App toevoegen…"), action: addPausedApp).explained(L("Kies een app waarin Curviko pauzeert."))
             } header: { Text(L("Pauzeren in apps")) } footer: { Text(L("In deze apps zie je de gewone macOS-cursor, zonder effecten.")) }
+            .id("pause")
             if !store.cursorsEnabled || !store.effects.enabled, a.mode != .off || !a.apps.isEmpty {
                 Section {
                     if !store.cursorsEnabled { off(L("Eigen cursors staan uit, dus van een thema zie je alleen de effecten.")) { store.cursorsEnabled = true } }
@@ -232,23 +236,21 @@ struct AutomationView: View {
                 }
             }
         }
-        .formStyle(.grouped)
-        .frame(maxWidth: 640)
     }
 
     private func off(_ text: String, _ fix: @escaping () -> Void) -> some View {
-        HStack { Label(text, systemImage: "info.circle").foregroundStyle(.secondary); Spacer(); Button(L("Zet aan"), action: fix) }
+        HStack { Label(text, systemImage: "info.circle").foregroundStyle(Color.quiet); Spacer(); Button(L("Zet aan"), action: fix).explained(L("Zet dit weer aan.")) }
     }
 
     private func remove(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help(L("Verwijderen")).accessibilityLabel(L("Verwijderen"))
+        Button(action: action) { Image(systemName: "minus.circle") }.buttonStyle(.borderless).explained(L("Verwijderen")).accessibilityLabel(L("Verwijderen"))
     }
 
     private func theme<V: View>(_ selection: Binding<UUID?>, @ViewBuilder _ label: () -> V) -> some View {
         Picker(selection: selection) {
             Text(L("Niets veranderen")).tag(UUID?.none)
             ForEach(store.themes) { Text(store.title($0)).tag(UUID?.some($0.id)) }
-        } label: { label() }
+        } label: { label() }.explained(L("Kies het thema dat hierbij hoort."))
     }
 
     private func bind<T>(_ key: WritableKeyPath<Automation, T>) -> Binding<T> {

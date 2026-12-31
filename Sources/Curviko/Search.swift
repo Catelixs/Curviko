@@ -57,9 +57,9 @@ enum SearchIndex {
             Entry(title: L("Voorlezen"), jump: page(.tools, "speech"), symbol: "text.bubble"),
             Entry(title: L("Sneltoetsen"), words: [L("Standaard sneltoetsen")], jump: page(.tools, "keys"), symbol: "keyboard"),
             // Automatic
-            Entry(title: L("Vanzelf wisselen"), words: [L("Wissel van thema"), L("Seizoenen en feestdagen"), L("Licht en donker"), L("Vaste tijden"), L("Willekeurig")], jump: page(.automatic), symbol: "clock"),
-            Entry(title: L("Thema per app"), jump: page(.automatic), symbol: "app.badge"),
-            Entry(title: L("Pauzeren in apps"), jump: page(.automatic), symbol: "pause.circle"),
+            Entry(title: L("Vanzelf wisselen"), words: [L("Wissel van thema"), L("Seizoenen en feestdagen"), L("Licht en donker"), L("Vaste tijden"), L("Willekeurig")], jump: page(.tools, "switch"), symbol: "clock"),
+            Entry(title: L("Thema per app"), jump: page(.tools, "apps"), symbol: "app.badge"),
+            Entry(title: L("Pauzeren in apps"), jump: page(.tools, "pause"), symbol: "pause.circle"),
             // Settings
             Entry(title: L("Stijl van de app"), words: [L("Weergave"), L("Accentkleur"), L("Effect")] + UITheme.allCases.map(\.title) + UIEffect.allCases.map(\.title), jump: page(.settings, "style"), symbol: "paintpalette"),
             Entry(title: L("Taal"), words: ["English", "Nederlands"], jump: page(.settings, "general"), symbol: "globe"),
@@ -151,7 +151,7 @@ struct SearchSheet: View {
         let hits = SearchIndex.hits(query, store: store)
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Image(systemName: "magnifyingglass").foregroundStyle(Color.quiet)
                 TextField(L("Zoek een instelling, thema of effect"), text: Binding(get: { query }, set: { query = $0.limited(100) }))
                     .textFieldStyle(.plain).font(.title3).focused($focused)
                     .onSubmit { pick(hits) }
@@ -163,9 +163,9 @@ struct SearchSheet: View {
             .padding(14)
             Divider()
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text(L("Bijvoorbeeld: spoor, confetti, sneltoetsen of taal.")).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(L("Bijvoorbeeld: spoor, confetti, sneltoetsen of taal.")).foregroundStyle(Color.quiet).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if hits.isEmpty {
-                Text(L("Niets gevonden. Probeer een ander woord.")).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(L("Niets gevonden. Probeer een ander woord.")).foregroundStyle(Color.quiet).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { reader in
                     ScrollView {

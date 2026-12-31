@@ -235,9 +235,9 @@ private struct PlusTile: View {
             .background(Color.accent.opacity(hovering ? 0.16 : 0.07), in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.accent.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
             .contentShape(RoundedRectangle(cornerRadius: 14))
-        }
+        }.explained(L("Voeg je eigen plaatje toe."))
         .buttonStyle(.plain).onHover { hovering = $0 }
-        .help(L("Kies een foto, tekening of GIF, of sleep hem hierheen."))
+        .explained(L("Kies een foto, tekening of GIF, of sleep hem hierheen."))
     }
 }
 
@@ -262,9 +262,9 @@ struct ArtReport: View {
             let r = ArtFiles.checks(file)
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(r.list, id: \.text) { c in
-                    Label { Text(c.text).foregroundStyle(.secondary) } icon: { Image(systemName: c.isGood ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").foregroundStyle(c.isGood ? .green : .orange) }
+                    Label { Text(c.text).foregroundStyle(Color.quiet) } icon: { Image(systemName: c.isGood ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").foregroundStyle(c.isGood ? .green : .orange) }
                 }
-                if r.canClean { Button(L("Maak de achtergrond doorzichtig")) { store.cleanArt(file) }.padding(.top, 2) }
+                if r.canClean { Button(L("Maak de achtergrond doorzichtig")) { store.cleanArt(file) }.padding(.top, 2).explained(L("Haalt de effen achtergrond van je plaatje weg.")) }
             }
             .font(.callout)
         }
@@ -276,7 +276,7 @@ struct ArtInfoButton: View {
     let place: EffectArt.Place
     @ViewState private var isOpen = false
     var body: some View {
-        Button { isOpen = true } label: { Label(L("Wat heb ik nodig?"), systemImage: "info.circle").font(.callout) }
+        Button { isOpen = true } label: { Label(L("Wat heb ik nodig?"), systemImage: "info.circle").font(.callout) }.explained(L("Uitleg over wat voor plaatje goed werkt."))
             .buttonStyle(.plain).foregroundStyle(Color.accent)
             .popover(isPresented: $isOpen, arrowEdge: .bottom) { ArtInfo(place: place).frame(width: 380) }
     }
@@ -287,8 +287,8 @@ struct ArtInfo: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(L("Zo maak je je eigen plaatje")).font(.headline)
-            Text(purpose).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(L("Zo maak je je eigen plaatje")).familyHeading(15)
+            Text(purpose).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
             Grid(alignment: .topLeading, horizontalSpacing: 14, verticalSpacing: 8) {
                 row(L("Bestand"), L("PNG is het beste. GIF, WebP, SVG, JPEG, HEIC en PDF werken ook. Hooguit 20 MB."))
                 row(L("Maat"), L("256 × 256 pixels, vierkant. Een andere maat mag; onder 128 pixels wordt het wazig."))
@@ -299,9 +299,9 @@ struct ArtInfo: View {
             }
             Divider()
             HStack {
-                Text(L("Open het voorbeeld in een tekenapp en teken eroverheen.")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(L("Open het voorbeeld in een tekenapp en teken eroverheen.")).font(.callout).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Button(L("Bewaar voorbeeld…"), action: save)
+                Button(L("Bewaar voorbeeld…"), action: save).explained(L("Bewaar een voorbeeldplaatje om mee te beginnen."))
             }
         }
         .padding(18)
@@ -323,7 +323,7 @@ struct ArtInfo: View {
     }
 
     private func row(_ title: String, _ text: String) -> some View {
-        GridRow { Text(title).fontWeight(.semibold); Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+        GridRow { Text(title).fontWeight(.semibold); Text(text).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true) }
     }
 
     private func save() {

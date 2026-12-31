@@ -59,7 +59,7 @@ import SwiftUI
             case .themes: return L("Eén klik verandert je cursor en de effecten tegelijk. Ga met de muis op een thema staan om het te zien bewegen.")
             case .customize: return L("Kies stap voor stap: cursor, onscherpte, spoor en klik. Probeer alles eerst uit in het vak. Met Emoji, Foto of GIF, Vorm en Pixel art maak je je eigen cursor.")
             case .buddies: return L("Een klein vriendje dat over je scherm loopt of op ontdekking gaat. Pak het op en zet het ergens anders neer.")
-            case .tools: return L("Bij Handig vind je je cursor snel terug, en bij Automatisch wisselt Curviko vanzelf, bijvoorbeeld 's avonds. Ook met een sneltoets.")
+            case .tools: return L("Bij Handig vind je je cursor snel terug, en wisselt Curviko vanzelf van thema, bijvoorbeeld 's avonds. Ook met een sneltoets.")
             case .style: return L("Hier kies je hoe Curviko zelf eruitziet: kleuren, en sneeuw of sterren op de achtergrond. Je cursors veranderen niet mee.")
             case .close: return L("Open Curviko weer met de cursor rechtsboven in de menubalk, of door Curviko nog eens te starten. Alles wordt vanzelf bewaard.")
             case .begin: return L("Je kunt alles later nog veranderen. Zoek je iets? Druk op ⌘F.")
@@ -175,13 +175,13 @@ struct TourView: View {
                 Image(systemName: step.icon).font(.system(size: 24, weight: .medium)).foregroundStyle(Color.accent).frame(height: 30)
                 Spacer()
                 if step != .begin {
-                    Button(L("Sla over")) { tour.finish() }.buttonStyle(.plain).foregroundStyle(.secondary)
+                    Button(L("Sla over")) { tour.finish() }.buttonStyle(.plain).foregroundStyle(Color.quiet).explained(L("Stop de rondleiding. Je vindt hem terug in Instellingen."))
                         .padding(.vertical, 6).padding(.leading, 12).contentShape(Rectangle())
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(step.title).font(.system(size: 19, weight: .bold)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                Text(step.text).font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(step.text).font(.system(size: 13)).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
             }
             if step == .begin { choices } else { buttons(step) }
         }
@@ -200,7 +200,7 @@ struct TourView: View {
             .accessibilityHidden(true)
             Spacer()
             if step != .welcome { Button(L("Terug")) { tour.back() } }
-            Button(step == .welcome ? L("Leid me rond") : L("Volgende")) { tour.next() }.buttonStyle(.borderedProminent)
+            Button(step == .welcome ? L("Leid me rond") : L("Volgende")) { tour.next() }.buttonStyle(.familyMain)
         }
         .controlSize(.large)
     }

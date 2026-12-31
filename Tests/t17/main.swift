@@ -24,7 +24,7 @@ MainActor.assumeIsolated {
     // Style of the window
     for t in UITheme.allCases { for dark in [false, true] {
         let s = UIStyle(t, dark: dark)
-        check("stijl \(t.rawValue) \(dark ? "donker" : "licht")", !s.colours.isEmpty && (t == .standard) == s.isPlain && (t == .standard) == (s.accent == nil) && (t == .blur) == s.isTranslucent)
+        check("stijl \(t.rawValue) \(dark ? "donker" : "licht")", !s.colours.isEmpty && !s.isPlain && s.accent != nil && (t == .blur) == s.isTranslucent)
     } }
     var p = store.prefs; p.uiTheme = .frost; store.prefs = p
     check("effect volgt thema", UIStyle(store.prefs, dark: false).effect == .snow)

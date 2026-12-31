@@ -34,7 +34,7 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
         store.effects = keep }
     for p in Part.allCases { shot(ContentView(store: store, page: .customize, part: p), 900, 1500, "2-\(p.rawValue)-\(p.title).png") }
     shot(ContentView(store: store, page: .tools), 900, 1700, "3-tools.png")
-    shot(ContentView(store: store, page: .automatic), 900, 1200, "4-auto.png")
+    shot(ContentView(store: store, page: .tools), 900, 2600, "4-tools-auto.png")
     shot(ContentView(store: store, page: .settings), 900, 1700, "5-settings.png")
     SystemCursor.shared.restoreAll(); exit(0)
 }

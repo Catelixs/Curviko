@@ -79,10 +79,12 @@ struct UIStyle: Equatable {
     init(_ theme: UITheme, dark: Bool) {
         func c(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor { Self.c(r, g, b, a) }
         self.dark = dark
-        isPlain = theme == .standard
+        isPlain = false
         switch theme {
         case .standard:
-            colours = [dark ? c(0.118, 0.118, 0.125) : c(0.965, 0.965, 0.970)]
+            // The calm family look: the same window and blue as Nuviko.
+            colours = [dark ? c(0.082, 0.090, 0.129) : c(0.953, 0.961, 0.976)]
+            accent = FamilyColour.fixed(FamilyColour.blue, dark: dark)
         case .blur:
             colours = [dark ? c(0.08, 0.10, 0.16) : c(0.92, 0.94, 0.98)]
             swatch = [c(0.54, 0.68, 0.86), c(0.24, 0.36, 0.54), c(0.86, 0.93, 1.0)]
@@ -127,7 +129,7 @@ struct UIStyle: Equatable {
     /// The colour of buttons and chosen things: your own, else the theme's, else the one of macOS.
     static func accent(_ prefs: Preferences) -> Color {
         if let own = prefs.accent { return own.color }
-        guard prefs.uiTheme != .standard else { return .accentColor }
+        guard prefs.uiTheme != .standard else { return Color(nsColor: FamilyColour.blue) }
         let theme = prefs.uiTheme
         return Color(nsColor: NSColor(name: nil) { appearance in
             let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
@@ -137,6 +139,33 @@ struct UIStyle: Equatable {
 }
 
 // MARK: - Behind the window's content
+
+extension Color {
+    /// A soft card without lines: white on a light window; on a dark one a calm dark layer, so grey text stays readable
+    /// on the brighter dark themes too.
+    static func box(hovering: Bool = false) -> Color {
+        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(white: 0.16, alpha: hovering ? 0.72 : 0.6) : NSColor(white: 1, alpha: hovering ? 0.98 : 0.82) })
+    }
+}
+
+extension FamilyLook {
+    /// The colour of the main button follows the theme. The text on it is white or almost black, whichever reads
+    /// better; when neither reaches 4.5, the button gets a touch darker (or lighter) until it does.
+    static func curviko(_ accent: Color, dark: Bool) -> FamilyLook {
+        var colour = FamilyColour.fixed(NSColor(accent), dark: dark).usingColorSpace(.sRGB) ?? .systemBlue
+        func lin(_ v: CGFloat) -> CGFloat { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        func lum(_ c: NSColor) -> CGFloat { 0.2126 * lin(c.redComponent) + 0.7152 * lin(c.greenComponent) + 0.0722 * lin(c.blueComponent) }
+        let black: CGFloat = 0.0072 // the luminance of white 0.08, the dark text
+        for _ in 0..<40 {
+            let l = lum(colour), onWhite = 1.05 / (l + 0.05), onBlack = (l + 0.05) / (black + 0.05)
+            if max(onWhite, onBlack) >= 4.6 { break }
+            colour = colour.blended(withFraction: 0.04, of: NSColor(srgbRed: onWhite >= onBlack ? 0 : 1, green: onWhite >= onBlack ? 0 : 1, blue: onWhite >= onBlack ? 0 : 1, alpha: 1))?.usingColorSpace(.sRGB) ?? colour
+        }
+        let l = lum(colour)
+        return FamilyLook(accent: Color(nsColor: colour), onAccent: 1.05 / (l + 0.05) >= (l + 0.05) / (black + 0.05) ? .white : Color(white: 0.08))
+    }
+}
 
 struct ThemeBackground: View {
     let style: UIStyle
@@ -442,7 +471,7 @@ struct AppStylePicker: View {
         }
         .padding(.vertical, 4)
         if solid && now == .blur {
-            Text(L("macOS staat op ‘Verminder transparantie’, dus Wazig glas krijgt een vaste kleur.")).font(.caption).foregroundStyle(.secondary)
+            Text(L("macOS staat op ‘Verminder transparantie’, dus Wazig glas krijgt een vaste kleur.")).font(.caption).foregroundStyle(Color.quiet)
         }
     }
 }

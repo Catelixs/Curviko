@@ -7,6 +7,7 @@ struct BuddyView: View {
     @ViewState private var importing = false
     @ViewState private var sheet: Sheet?
     @ViewState private var shelf = Shelf.all
+    @AppStorage("more-buddy") private var showsMore = false
 
     private struct Sheet: Identifiable {
         let id = UUID()
@@ -99,13 +100,13 @@ struct BuddyView: View {
                         action(L("Importeer"), "square.and.arrow.down") { importing = true }
                     }
                     Text(L("Importeer een foto, een GIF, een spritesheet of een buddy van iemand anders. Je kunt het bestand ook hierheen slepen."))
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.callout).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
     }
 
-    private func title(_ t: String) -> some View { Text(t).font(.headline).accessibilityAddTraits(.isHeader) }
+    private func title(_ t: String) -> some View { Text(t).familyHeading(15).accessibilityAddTraits(.isHeader) }
 
     /// Choosing one that is on the screen opens its settings; any other one joins.
     private func call(_ k: BuddyKind, _ pal: UUID? = nil) {
@@ -160,7 +161,7 @@ struct BuddyView: View {
             .padding(.horizontal, 4).frame(maxWidth: .infinity).padding(.vertical, 10)
             .background(here ? Color.accent.opacity(0.12) : .clear)
             .modifier(Card(selected: here && members.contains { $0.id == store.buddy.one.id }, hovering: false))
-        }
+        }.explained(L("Zet dit vriendje op je scherm."))
         .buttonStyle(.plain).accessibilityAddTraits(here ? .isSelected : [])
     }
 
@@ -181,7 +182,7 @@ struct BuddyView: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Greyed out without a reason is a riddle: say what turns it on.
-            if !store.buddy.isOn { Text(L("Kies een vriendje of zet Toon buddy's aan.")).font(.callout).foregroundStyle(.secondary) }
+            if !store.buddy.isOn { Text(L("Kies een vriendje of zet Toon buddy's aan.")).font(.callout).foregroundStyle(Color.quiet) }
             settings
         }
     }
@@ -191,27 +192,16 @@ struct BuddyView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
                 FaceView(face: BuddyStudio.face(b.only(b.one)), side: 34)
-                Text(b.friend?.name ?? b.kind.title).font(.title3.weight(.semibold)).lineLimit(1)
+                Text(b.friend?.name ?? b.kind.title).familyHeading(17).lineLimit(1)
                 Spacer(minLength: 0)
                 if b.crew.count > 1 {
-                    Button(L("Naar huis")) { store.buddy.remove(b.one.id) }.buttonStyle(.link).fixedSize().help(L("Haalt deze buddy van je scherm."))
+                    Button(L("Naar huis")) { store.buddy.remove(b.one.id) }.buttonStyle(.link).fixedSize().explained(L("Haalt deze buddy van je scherm."))
                 }
             }
-            Picker(L("Gedrag"), selection: bind(\.behavior)) { ForEach(Companion.Behavior.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented).labelsHidden()
-            slider(L("Grootte"), \.size, 28...160)
-            slider(L("Snelheid"), \.speed, 0.3...3)
-            if b.behavior == .follow { slider(L("Afstand tot je cursor"), \.distance, 0...200) } else {
-                toggle(b.kind.flies ? L("Landt op vensters") : L("Loopt op vensters"), \.climbs)
-                toggle(L("Oppakken met de muis"), \.grabs)
-            }
-            toggle(L("Springt als je klikt"), \.jumps)
-            toggle(L("Valt in slaap"), \.sleeps)
-            if b.sleeps, b.behavior == .follow {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("Na") + " \(Int(b.sleepAfter)) " + L("seconden")).font(.callout).foregroundStyle(.secondary).monospacedDigit()
-                    Slider(value: Binding(get: { store.buddy.sleepAfter }, set: { store.buddy.sleepAfter = $0.rounded() }), in: 3...60) { Text(L("Valt in slaap")) }.labelsHidden()
-                }
-            }
+            Picker(L("Gedrag"), selection: bind(\.behavior)) { ForEach(Companion.Behavior.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented).labelsHidden().explained(L("Loopt met je cursor mee, of gaat zelf over je scherm op pad."))
+            slider(L("Grootte"), \.size, 28...160).explained(L("Hoe groot je buddy is."))
+            moreButton
+            if showsMore { more(b) }
             Divider()
             looks
         }
@@ -221,33 +211,63 @@ struct BuddyView: View {
         .padding(.bottom, 20)
     }
 
+    /// The finer settings of a buddy, behind "Meer" so the first look stays calm.
+    private var moreButton: some View {
+        Button { showsMore.toggle() } label: {
+            HStack {
+                Text(L("Meer")).font(.callout.weight(.semibold))
+                Spacer()
+                Image(systemName: "chevron.right").rotationEffect(.degrees(showsMore ? 90 : 0)).foregroundStyle(Color.quiet)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityValue(showsMore ? L("open") : L("dicht"))
+        .explained(L("Snelheid, slapen, springen en meer."))
+    }
+
+    @ViewBuilder private func more(_ b: BuddySettings) -> some View {
+            slider(L("Snelheid"), \.speed, 0.3...3).explained(L("Hoe snel je buddy beweegt."))
+            if b.behavior == .follow { slider(L("Afstand tot je cursor"), \.distance, 0...200).explained(L("Hoe ver je buddy achter je cursor blijft.")) } else {
+                toggle(b.kind.flies ? L("Landt op vensters") : L("Loopt op vensters"), \.climbs).explained(L("Je buddy gaat op de rand van vensters zitten."))
+                toggle(L("Oppakken met de muis"), \.grabs).explained(L("Pak je buddy op en zet hem ergens anders neer."))
+            }
+            toggle(L("Springt als je klikt"), \.jumps).explained(L("Je buddy springt op bij elke klik."))
+            toggle(L("Valt in slaap"), \.sleeps).explained(L("Je buddy gaat slapen als je de muis even niet beweegt."))
+            if b.sleeps, b.behavior == .follow {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("Na") + " \(Int(b.sleepAfter)) " + L("seconden")).font(.callout).foregroundStyle(Color.quiet).monospacedDigit()
+                    Slider(value: Binding(get: { store.buddy.sleepAfter }, set: { store.buddy.sleepAfter = $0.rounded() }), in: 3...60) { Text(L("Valt in slaap")) }.labelsHidden().explained(L("Na hoeveel seconden stilstand je buddy gaat slapen."))
+                }
+            }
+    }
+
     /// What can be changed about the look of the chosen buddy.
     @ViewBuilder
     private var looks: some View {
         let b = store.buddy
         if let p = b.friend {
             HStack {
-                Button(L("Aanpassen…")) { sheet = Sheet(buddy: p) }
+                Button(L("Aanpassen…")) { sheet = Sheet(buddy: p) }.explained(L("Verander de plaatjes van deze buddy."))
                 Spacer()
-                Menu(L("Meer")) { menu(p) }.fixedSize()
+                Menu(L("Meer")) { menu(p) }.fixedSize().explained(L("Dupliceren, bewaren als bestand of verwijderen."))
             }
         } else if b.kind.isSprite {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(L("Kleur"))
                     Spacer()
-                    if b.hue != 0 { Button(L("Origineel")) { store.buddy.hue = 0 }.buttonStyle(.link) }
+                    if b.hue != 0 { Button(L("Origineel")) { store.buddy.hue = 0 }.buttonStyle(.link).explained(L("Geef je buddy zijn eigen kleur terug.")) }
                 }
-                Slider(value: bind(\.hue), in: -180...180) { Text(L("Kleur")) }.labelsHidden()
-                Button(L("Zelf hertekenen…")) { if let c = store.ownCopy(of: b.kind) { sheet = Sheet(buddy: c) } }
+                Slider(value: bind(\.hue), in: -180...180) { Text(L("Kleur")) }.labelsHidden().explained(L("Schuif om je buddy een andere kleur te geven."))
+                Button(L("Zelf hertekenen…")) { if let c = store.ownCopy(of: b.kind) { sheet = Sheet(buddy: c) } }.explained(L("Maak een eigen kopie van deze buddy en teken hem opnieuw."))
             }
         } else if b.kind != .own {
             HStack {
                 Text(L("Kleuren"))
                 Spacer()
-                if b.main != nil || b.second != nil { Button(L("Origineel")) { store.buddy.main = nil; store.buddy.second = nil }.buttonStyle(.link) }
-                ColorPicker(L("Kleur 1"), selection: Binding(get: { store.buddy.colors.0.color }, set: { store.buddy.main = RGBA($0) }), supportsOpacity: false).labelsHidden()
-                ColorPicker(L("Kleur 2"), selection: Binding(get: { store.buddy.colors.1.color }, set: { store.buddy.second = RGBA($0) }), supportsOpacity: false).labelsHidden()
+                if b.main != nil || b.second != nil { Button(L("Origineel")) { store.buddy.main = nil; store.buddy.second = nil }.buttonStyle(.link).explained(L("Geef je buddy zijn eigen kleuren terug.")) }
+                ColorPicker(L("Kleur 1"), selection: Binding(get: { store.buddy.colors.0.color }, set: { store.buddy.main = RGBA($0) }), supportsOpacity: false).labelsHidden().explained(L("De eerste kleur van je buddy."))
+                ColorPicker(L("Kleur 2"), selection: Binding(get: { store.buddy.colors.1.color }, set: { store.buddy.second = RGBA($0) }), supportsOpacity: false).labelsHidden().explained(L("De tweede kleur van je buddy."))
             }
         }
     }
@@ -276,11 +296,11 @@ private struct BuddyStage: View {
             StageColors(effects: store.effects)
             Rectangle().fill(.background.opacity(0.45)).frame(height: 34).frame(maxHeight: .infinity, alignment: .bottom)
             VStack(alignment: .leading, spacing: 2) {
-                Text(b.isOn ? L("Nu op je scherm") : L("Buddy's staan uit")).font(.callout.weight(.medium)).foregroundStyle(.secondary)
-                Text(!b.isOn ? L("Kies een vriendje") : n == 1 ? L("1 buddy") : "\(n) " + L("buddy's")).font(.title.bold())
+                Text(b.isOn ? L("Nu op je scherm") : L("Buddy's staan uit")).font(.callout.weight(.medium)).foregroundStyle(Color.quiet)
+                Text(!b.isOn ? L("Kies een vriendje") : n == 1 ? L("1 buddy") : "\(n) " + L("buddy's")).familyHeading(25)
             }
             .padding(.horizontal, 20).padding(.top, 16)
-            Toggle(L("Toon buddy's"), isOn: Binding(get: { store.buddy.isOn }, set: { store.buddy.isOn = $0 })).toggleStyle(.switch)
+            Toggle(L("Toon buddy's"), isOn: Binding(get: { store.buddy.isOn }, set: { store.buddy.isOn = $0 })).toggleStyle(.switch).explained(L("Zet je buddy's op je scherm of haal ze weg."))
                 .padding(.horizontal, 20).padding(.top, 16).frame(maxWidth: .infinity, alignment: .trailing)
             HStack(alignment: .bottom, spacing: 0) { ForEach(b.crew) { member($0) } }
                 .padding(.horizontal, 20).padding(.bottom, 8)
@@ -303,7 +323,7 @@ private struct BuddyStage: View {
                     .background(Capsule().fill(on ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.background.opacity(0.8))))
             }
             .frame(maxWidth: .infinity).contentShape(Rectangle())
-        }
+        }.explained(L("Kies deze buddy om hem hieronder aan te passen."))
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -359,7 +379,7 @@ struct BuddyMaker: View {
 
     private var overview: some View {
         VStack(spacing: 18) {
-            Text(L("Jouw buddy")).font(.headline)
+            Text(L("Jouw buddy")).familyHeading(15)
             HStack(spacing: 14) { ForEach([BuddyMood.sit, .walk, .sleep], id: \.self, content: slot) }
             if let b = buddy {
                 HStack {
@@ -367,12 +387,12 @@ struct BuddyMaker: View {
                     TextField(L("Mijn buddy"), text: Binding(get: { b.name }, set: { buddy?.name = $0 })).frame(width: 170)
                     Spacer()
                     Text(L("Plaatje kijkt naar"))
-                    Picker(L("Plaatje kijkt naar"), selection: Binding(get: { b.facing }, set: { buddy?.facing = $0 })) { ForEach(OwnBuddy.Facing.allCases) { Text($0.title).tag($0) } }
+                    Picker(L("Plaatje kijkt naar"), selection: Binding(get: { b.facing }, set: { buddy?.facing = $0 })) { ForEach(OwnBuddy.Facing.allCases) { Text($0.title).tag($0) } }.explained(L("Welke kant je plaatje op kijkt, zodat hij goed omdraait."))
                         .labelsHidden().fixedSize()
                 }
-                Text(L("Zo weet Curviko wanneer je buddy zich moet omdraaien.")).font(.callout).foregroundStyle(.secondary)
+                Text(L("Zo weet Curviko wanneer je buddy zich moet omdraaien.")).font(.callout).foregroundStyle(Color.quiet)
             } else {
-                Text(L("Begin met een plaatje voor zitten. Lopen en slapen mag je overslaan: Curviko laat je buddy dan zelf bewegen.")).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Text(L("Begin met een plaatje voor zitten. Lopen en slapen mag je overslaan: Curviko laat je buddy dan zelf bewegen.")).foregroundStyle(Color.quiet).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
@@ -390,10 +410,10 @@ struct BuddyMaker: View {
                 if let b = buddy, let f = BuddyStudio.film(b, mood, left: b.facing == .left, pixels: 192) {
                     FaceView(face: BuddyStudio.face(f, 96), side: 96)
                 } else {
-                    Image(systemName: mood == .sit ? "photo.badge.plus" : "minus").font(.system(size: 26)).foregroundStyle(.secondary).frame(width: 96, height: 96)
+                    Image(systemName: mood == .sit ? "photo.badge.plus" : "minus").font(.system(size: 26)).foregroundStyle(Color.quiet).frame(width: 96, height: 96)
                 }
             }
-            if mood != .sit, let b = buddy { Text(b[mood] == nil ? L("Gaat vanzelf") : L("Eigen plaatje")).font(.caption).foregroundStyle(.secondary) } else { Text(" ").font(.caption) }
+            if mood != .sit, let b = buddy { Text(b[mood] == nil ? L("Gaat vanzelf") : L("Eigen plaatje")).font(.caption).foregroundStyle(Color.quiet) } else { Text(" ").font(.caption) }
             Menu(L("Kies…")) {
                 Button(L("Emoji…")) { step = .emoji(mood) }
                 Button(L("Foto of GIF…")) { importing = mood }
@@ -402,7 +422,7 @@ struct BuddyMaker: View {
                     Menu(L("Mijn cursors")) { ForEach(store.state.designs) { d in Button(store.title(d)) { set(OwnBuddy.picture(d), mood) } } }
                 }
                 if mood != .sit, buddy?[mood] != nil { Divider(); Button(L("Gaat vanzelf")) { buddy?[mood] = nil } }
-            }
+            }.explained(L("Kies een plaatje voor dit moment."))
             .fixedSize().disabled(mood != .sit && buddy == nil)
             .accessibilityLabel(mood.title + ": " + L("Kies…"))
         }
@@ -412,7 +432,7 @@ struct BuddyMaker: View {
 
     private func emoji(_ mood: BuddyMood) -> some View {
         VStack(spacing: 12) {
-            Text(L("Kies een emoji")).font(.headline)
+            Text(L("Kies een emoji")).familyHeading(15)
             EmojiPicker { set(OwnBuddy.picture(.sticker("", .emoji($0))), mood); step = .overview }
             HStack { Spacer(); Button(L("Terug")) { step = .overview }.keyboardShortcut(.cancelAction) }
         }
@@ -428,7 +448,7 @@ struct BuddyMaker: View {
 
     private func draw(_ mood: BuddyMood) -> some View {
         VStack(spacing: 14) {
-            Text(L("Tekenen") + ": " + mood.title).font(.headline)
+            Text(L("Tekenen") + ": " + mood.title).familyHeading(15)
             HStack(alignment: .top, spacing: 20) {
                 PixelBoard(pen: $pen, film: $film, hotspot: .constant(.zero), changed: {}, hasHotspot: false)
                 VStack(alignment: .leading, spacing: 14) {
@@ -464,8 +484,8 @@ struct SheetCutter: View {
     var body: some View {
         let b = result, w = Double(sheet.image.width), h = Double(sheet.image.height), k = min(520 / w, 260 / h)
         VStack(spacing: 14) {
-            Text(L("Meer beeldjes in één plaatje")).font(.headline)
-            Text(L("Klopt het raster? Kies dan welke rij voor wat is.")).foregroundStyle(.secondary)
+            Text(L("Meer beeldjes in één plaatje")).familyHeading(15)
+            Text(L("Klopt het raster? Kies dan welke rij voor wat is.")).foregroundStyle(Color.quiet)
             Image(decorative: sheet.image, scale: 1).resizable().interpolation(.none).frame(width: w * k, height: h * k)
                 .overlay {
                     Path { p in
@@ -476,9 +496,9 @@ struct SheetCutter: View {
                 }
                 .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(.gray.opacity(0.18)))
             HStack(spacing: 24) {
-                Stepper(L("Kolommen") + ": \(sheet.columns)", value: $sheet.columns, in: 1...min(64, sheet.image.width / 4))
-                Stepper(L("Rijen") + ": \(sheet.rows)", value: $sheet.rows, in: 1...min(64, sheet.image.height / 4))
-                Picker(L("Plaatje kijkt naar"), selection: $facing) { ForEach(OwnBuddy.Facing.allCases) { Text($0.title).tag($0) } }.fixedSize()
+                Stepper(L("Kolommen") + ": \(sheet.columns)", value: $sheet.columns, in: 1...min(64, sheet.image.width / 4)).explained(L("Hoeveel plaatjes er naast elkaar in je bestand staan."))
+                Stepper(L("Rijen") + ": \(sheet.rows)", value: $sheet.rows, in: 1...min(64, sheet.image.height / 4)).explained(L("Hoeveel rijen plaatjes je bestand heeft."))
+                Picker(L("Plaatje kijkt naar"), selection: $facing) { ForEach(OwnBuddy.Facing.allCases) { Text($0.title).tag($0) } }.fixedSize().explained(L("Welke kant je plaatje op kijkt, zodat hij goed omdraait."))
             }
             HStack(spacing: 14) {
                 mood(.sit, b, $sit)
@@ -486,7 +506,7 @@ struct SheetCutter: View {
                 mood(.sleep, b, $sleep)
             }
             HStack {
-                Button(L("Het is één plaatje"), action: whole)
+                Button(L("Het is één plaatje"), action: whole).explained(L("Gebruik het hele bestand als één plaatje."))
                 Spacer()
                 Button(L("Annuleer"), role: .cancel, action: cancel).keyboardShortcut(.cancelAction)
                 Button(L("Volgende")) { if let b { done(b) } }.keyboardShortcut(.defaultAction).disabled(b == nil)
@@ -503,7 +523,7 @@ struct SheetCutter: View {
             Picker(m.title, selection: choice) {
                 if m != .sit { Text(L("Gaat vanzelf")).tag(-1) }
                 ForEach(0..<sheet.rows, id: \.self) { Text(L("Rij") + " \($0 + 1)").tag($0) }
-            }
+            }.explained(L("Welke rij plaatjes hierbij hoort."))
             .labelsHidden().fixedSize()
         }
         .frame(maxWidth: .infinity).padding(.vertical, 10)

@@ -109,24 +109,24 @@ struct SpeechSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("Voorlezen"))
                     Text(L("Kopieer tekst (⌘C) en druk op de sneltoets") + (store.prefs.key(.speak).map { " (" + $0.title + ")" } ?? "") + ". " + L("Nog een keer is stoppen."))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Color.quiet)
                 }
                 Spacer()
                 Button(speaker.isSpeaking ? L("Stop") : L("Probeer")) {
                     store.onSpeak(L("Hoi! Ik ben Curviko. Zo klink ik als ik iets voorlees."))
-                }
+                }.explained(L("Leest een stukje voor met deze stem."))
             }
             Picker(L("Stem"), selection: Binding(get: { s.voice }, set: { store.prefs.speech.voice = $0 })) {
                 Text(L("Automatisch")).tag("")
                 ForEach(voices) { Text($0.title).tag($0.id) }
                 if !s.voice.isEmpty, !voices.contains(where: { $0.id == s.voice }) { Text("…").tag(s.voice) }
-            }
+            }.explained(L("De stem die voorleest."))
             LabeledContent(L("Snelheid")) {
-                Text(s.speed.formatted(.number.precision(.fractionLength(0...2))) + "×").foregroundStyle(.secondary).monospacedDigit()
-                Slider(value: Binding(get: { s.speed }, set: { store.prefs.speech.speed = ($0 * 10).rounded() / 10 }), in: 0.5...2) { Text(L("Snelheid")) }.labelsHidden().frame(width: 200)
+                Text(s.speed.formatted(.number.precision(.fractionLength(0...2))) + "×").foregroundStyle(Color.quiet).monospacedDigit()
+                Slider(value: Binding(get: { s.speed }, set: { store.prefs.speech.speed = ($0 * 10).rounded() / 10 }), in: 0.5...2) { Text(L("Snelheid")) }.labelsHidden().frame(width: 200).explained(L("Hoe snel er wordt voorgelezen."))
             }
             LabeledContent(L("Volume")) {
-                Slider(value: Binding(get: { s.volume }, set: { store.prefs.speech.volume = $0 }), in: 0.1...1) { Text(L("Volume")) }.labelsHidden().frame(width: 200)
+                Slider(value: Binding(get: { s.volume }, set: { store.prefs.speech.volume = $0 }), in: 0.1...1) { Text(L("Volume")) }.labelsHidden().frame(width: 200).explained(L("Hoe hard er wordt voorgelezen."))
             }
         } footer: {
             Text(L("Tekst geselecteerd? Klik er met rechts op en kies Voorzieningen > Curviko: lees voor. Mooiere stemmen download je in Systeeminstellingen > Toegankelijkheid > Gesproken materiaal."))

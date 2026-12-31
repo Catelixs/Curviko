@@ -113,8 +113,8 @@ struct EmojiPicker: View {
         VStack(spacing: 12) {
             HStack {
                 TextField(L("Zoek, bijvoorbeeld ‘hond’ of ‘hart’"), text: $search).textFieldStyle(.roundedBorder)
-                Menu(EmojiCatalog.hand(tone)) { ForEach(0..<6) { i in Button(EmojiCatalog.hand(i)) { tone = i } } }
-                    .fixedSize().help(L("Huidtint")).accessibilityLabel(L("Huidtint"))
+                Menu(EmojiCatalog.hand(tone)) { ForEach(0..<6) { i in Button(EmojiCatalog.hand(i)) { tone = i } } }.explained(L("Kies een huidskleur voor de emoji."))
+                    .fixedSize().explained(L("Huidtint")).accessibilityLabel(L("Huidtint"))
             }
             HStack(spacing: 4) {
                 ForEach(EmojiCatalog.groups) { g in
@@ -123,7 +123,7 @@ struct EmojiPicker: View {
                             .background(RoundedRectangle(cornerRadius: 7).fill(!searching && group == g.id ? Color.accent.opacity(0.2) : .clear))
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).help(g.title).accessibilityLabel(g.title)
+                    .buttonStyle(.plain).explained(g.title).accessibilityLabel(g.title)
                 }
             }
             ScrollView {
@@ -138,10 +138,10 @@ struct EmojiPicker: View {
                         .onHover { inside in if inside { hovered = item } else if hovered == item { hovered = nil } }
                     }
                 }
-                if items.isEmpty { Text(L("Geen emoji gevonden.")).foregroundStyle(.secondary).padding(40) }
+                if items.isEmpty { Text(L("Geen emoji gevonden.")).foregroundStyle(Color.quiet).padding(40) }
             }
             .id(searching ? "zoeken" : group)
-            Text(hovered?.name ?? " ").font(.callout).foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Text(hovered?.name ?? " ").font(.callout).foregroundStyle(Color.quiet).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

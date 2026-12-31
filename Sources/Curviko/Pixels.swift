@@ -471,7 +471,7 @@ struct PixelBoard: View {
                 .background(RoundedRectangle(cornerRadius: 7).fill(on ? AnyShapeStyle(Color.accent.opacity(0.25)) : AnyShapeStyle(.clear)))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).help(title).accessibilityLabel(title).accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(.plain).explained(title).accessibilityLabel(title).accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private var canvas: some View {
@@ -527,9 +527,9 @@ struct PixelBoard: View {
                         Button { pen.index = i } label: {
                             PixelImage(art: art, side: 44)
                                 .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
-                                .overlay(alignment: .bottomTrailing) { Text("\(i + 1)").font(.system(size: 9)).foregroundStyle(.secondary).padding(2) }
+                                .overlay(alignment: .bottomTrailing) { Text("\(i + 1)").font(.system(size: 9)).foregroundStyle(Color.quiet).padding(2) }
                                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(pen.index == i ? Color.accent : .primary.opacity(0.12), lineWidth: pen.index == i ? 2 : 1))
-                        }
+                        }.explained(L("Ga naar dit beeldje."))
                         .buttonStyle(.plain).accessibilityLabel(L("Beeldje") + " \(i + 1)").accessibilityAddTraits(pen.index == i ? .isSelected : [])
                     }
                 }
@@ -561,22 +561,22 @@ struct PixelControls: View {
                     Button { pen.ink = c; if pen.tool == .eraser || pen.tool == .picker { pen.tool = .pen } } label: {
                         RoundedRectangle(cornerRadius: 5).fill(c.color).frame(height: 24)
                             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(pen.ink == c ? Color.accent : .primary.opacity(0.2), lineWidth: pen.ink == c ? 2.5 : 1))
-                    }
+                    }.explained(L("Teken met deze kleur."))
                     .buttonStyle(.plain).accessibilityLabel(L("Kleur") + " \(i + 1)")
                 }
             }
-            row(L("Eigen kleur")) { ColorPicker(L("Eigen kleur"), selection: Binding(get: { pen.ink.color }, set: { pen.ink = RGBA($0) }), supportsOpacity: false) }
-            row(L("Penseel")) { Picker(L("Penseel"), selection: $pen.brush) { ForEach(1...4, id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented).frame(width: 130) }
+            row(L("Eigen kleur")) { ColorPicker(L("Eigen kleur"), selection: Binding(get: { pen.ink.color }, set: { pen.ink = RGBA($0) }), supportsOpacity: false) }.explained(L("Kies zelf een kleur om mee te tekenen."))
+            row(L("Penseel")) { Picker(L("Penseel"), selection: $pen.brush) { ForEach(1...4, id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented).frame(width: 130) }.explained(L("Hoe dik je tekent."))
             row(L("Raster")) {
                 Picker(L("Raster"), selection: Binding(get: { film.side }, set: { n in pen.change(&film) { $0.frames = $0.frames.map { $0.resized(to: n) } }; changed() })) {
                     ForEach(PixelArt.sizes, id: \.self) { Text("\($0) × \($0)").tag($0) }
-                }
+                }.explained(L("Hoeveel pixels je tekening breed is."))
                 .fixedSize()
             }
             HStack(spacing: 14) {
-                Toggle(L("Spiegel"), isOn: $pen.mirror)
-                Toggle(L("Lijnen"), isOn: $pen.grid)
-                if film.frames.count > 1 { Toggle(L("Vorig"), isOn: $pen.ghost).help(L("Toont het vorige beeldje licht erachter.")) }
+                Toggle(L("Spiegel"), isOn: $pen.mirror).explained(L("Wat je links tekent, verschijnt ook rechts."))
+                Toggle(L("Lijnen"), isOn: $pen.grid).explained(L("Toont lijnen tussen de pixels."))
+                if film.frames.count > 1 { Toggle(L("Vorig"), isOn: $pen.ghost).explained(L("Toont het vorige beeldje licht erachter.")) }
             }
             .toggleStyle(.checkbox)
             HStack {
@@ -584,17 +584,17 @@ struct PixelControls: View {
                     Button(L("Foto of GIF omzetten…"), action: convert)
                     Divider()
                     ForEach(ShapeKind.allCases) { k in Button(k.title) { start(k) } }
-                }
+                }.explained(L("Begin met een foto of een vorm in plaats van leeg."))
                 Menu(L("Bewerk")) {
                     Button(L("Spiegel dit beeldje")) { edit { $0.flipped() } }
                     Button(L("Draai een kwartslag")) { edit { $0.turned() } }
                     Button(L("Wis dit beeldje")) { edit { PixelArt(side: $0.side) } }
-                }
+                }.explained(L("Spiegel, draai of wis dit beeldje."))
             }
             if film.frames.count > 1 {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("Snelheid") + ": \(Int(film.perSecond)) " + L("per seconde"))
-                    Slider(value: Binding(get: { film.perSecond }, set: { film.perSecond = $0.rounded() }), in: 1...24).accessibilityLabel(L("Snelheid"))
+                    Slider(value: Binding(get: { film.perSecond }, set: { film.perSecond = $0.rounded() }), in: 1...24).accessibilityLabel(L("Snelheid")).explained(L("Hoeveel beeldjes per seconde je animatie speelt."))
                 }
             }
         }

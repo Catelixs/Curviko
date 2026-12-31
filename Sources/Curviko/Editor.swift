@@ -75,7 +75,7 @@ struct EditorView: View {
                     Text(L("Als je beweegt")).tag(Part.normal)
                     Text(L("Als je klikt")).tag(Part.pressed)
                     Text(L("Als je stilstaat")).tag(Part.idle)
-                }
+                }.explained(L("Kies welk beeld van je cursor je hier bewerkt."))
                 .pickerStyle(.segmented).labelsHidden().frame(width: 384)
                 if let film {
                     PixelBoard(pen: $pen, film: film, hotspot: Binding(get: { hotspot }, set: { hotspot = $0; ownHotspot = true }), changed: followTip)
@@ -94,8 +94,8 @@ struct EditorView: View {
                     if case .sticker(let sticker) = source { stickerControls(sticker) }
                     if !hasFixedHotspot {
                         row(L("Klikpunt")) {
-                            Button(L("Punt")) { ownHotspot = false; followTip() }
-                            Button(L("Midden")) { ownHotspot = true; hotspot = CGPoint(x: 0.5, y: 0.5) }
+                            Button(L("Punt")) { ownHotspot = false; followTip() }.explained(L("Je klikt met de punt van je cursor."))
+                            Button(L("Midden")) { ownHotspot = true; hotspot = CGPoint(x: 0.5, y: 0.5) }.explained(L("Je klikt met het midden van je cursor."))
                         }
                         .controlSize(.small)
                     }
@@ -103,17 +103,17 @@ struct EditorView: View {
                     if part == .idle {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(L("Na") + " \(Int(design.idleAfter ?? CursorDesign.idleDelay)) " + L("seconden"))
-                            Slider(value: Binding(get: { design.idleAfter ?? CursorDesign.idleDelay }, set: { design.idleAfter = $0.rounded() }), in: 1...30) { Text(L("Na")) }.labelsHidden()
+                            Slider(value: Binding(get: { design.idleAfter ?? CursorDesign.idleDelay }, set: { design.idleAfter = $0.rounded() }), in: 1...30) { Text(L("Na")) }.labelsHidden().explained(L("Na hoeveel seconden stilstand dit beeld verschijnt."))
                         }
                     }
-                    if part != .normal { Button(part == .idle ? L("Verwijder stilstandbeeld") : L("Verwijder klikbeeld")) { extra = nil }.buttonStyle(.link) }
+                    if part != .normal { Button(part == .idle ? L("Verwijder stilstandbeeld") : L("Verwijder klikbeeld")) { extra = nil }.buttonStyle(.link).explained(L("Haalt dit extra beeld weg.")) }
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L("Grootte") + ": \(Int(design.size)) pt")
-                    Slider(value: Binding(get: { design.size }, set: { design.size = $0.rounded() }), in: 16...128)
+                    Slider(value: Binding(get: { design.size }, set: { design.size = $0.rounded() }), in: 16...128).explained(L("Hoe groot je cursor is."))
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L("Voorbeeld op ware grootte")).font(.callout).foregroundStyle(.secondary)
+                    Text(L("Voorbeeld op ware grootte")).font(.callout).foregroundStyle(Color.quiet)
                     HStack(spacing: 0) {
                         DesignImage(design: shown, side: design.size).frame(width: 125, height: isPixels ? 90 : 128).clipped().background(.white)
                         DesignImage(design: shown, side: design.size).frame(width: 125, height: isPixels ? 90 : 128).clipped().background(Color(white: 0.12))
@@ -121,10 +121,10 @@ struct EditorView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
                 }
-                if !isEmpty, !isPixels { Text(hint).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                if !isEmpty, !isPixels { Text(hint).font(.callout).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true) }
                 Spacer(minLength: 0)
                 HStack {
-                    Menu(L("Exporteer")) { ExportItems(design: design, part: part == .normal ? nil : shown, frame: pen.index) }.fixedSize()
+                    Menu(L("Exporteer")) { ExportItems(design: design, part: part == .normal ? nil : shown, frame: pen.index) }.fixedSize().explained(L("Bewaar je cursor als plaatje op je Mac."))
                     Spacer()
                     Button(L("Annuleer"), role: .cancel, action: cancel).keyboardShortcut(.cancelAction)
                     Button(L("Bewaar")) {
@@ -171,21 +171,21 @@ struct EditorView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(part == .idle ? L("Nu verandert je cursor niet als de muis stilstaat. Kies wat je dan wilt zien:") : L("Nu verandert je cursor niet als je klikt. Kies wat je dan wilt zien:")).fixedSize(horizontal: false, vertical: true)
             Group {
-                Button { choosingEmoji = true } label: { Label(L("Emoji…"), systemImage: "face.smiling").frame(maxWidth: .infinity) }
+                Button { choosingEmoji = true } label: { Label(L("Emoji…"), systemImage: "face.smiling").frame(maxWidth: .infinity) }.explained(L("Gebruik een emoji voor dit beeld."))
                     .popover(isPresented: $choosingEmoji, arrowEdge: .trailing) {
                         EmojiPicker { setExtra(.sticker("", .emoji($0))); choosingEmoji = false }.padding(14).frame(width: 400, height: 420)
                     }
-                Button { importing = true } label: { Label(L("Foto of GIF…"), systemImage: "photo").frame(maxWidth: .infinity) }
+                Button { importing = true } label: { Label(L("Foto of GIF…"), systemImage: "photo").frame(maxWidth: .infinity) }.explained(L("Gebruik een foto of GIF van je Mac."))
                 Button { setExtra(CursorDesign(name: "", source: .pixels(PixelArt()), hotspot: design.hotspot)) } label: {
                     Label(L("Zelf tekenen"), systemImage: "squareshape.split.3x3").frame(maxWidth: .infinity)
-                }
+                }.explained(L("Teken dit beeld zelf."))
                 Button {
                     // At rest the same picture needs a movement, or nothing would change.
                     let moves = CursorRenderer.ownFrames(design.source) != nil
                     extra = .init(source: design.source, hotspot: design.hotspot, play: part == .idle && !moves ? Playback(motion: .wiggle) : design.play)
                 } label: {
                     Label(L("Begin met hetzelfde beeld"), systemImage: "doc.on.doc").frame(maxWidth: .infinity)
-                }
+                }.explained(L("Gebruik hetzelfde plaatje, met een beweging erbij."))
             }
             .controlSize(.large)
         }
@@ -214,7 +214,7 @@ struct EditorView: View {
         return VStack(alignment: .leading, spacing: 10) {
             if case .emoji(let e) = sticker.picture {
                 row(L("Emoji")) {
-                    Button(e + "  " + L("Kies andere…")) { choosingEmoji = true }
+                    Button(e + "  " + L("Kies andere…")) { choosingEmoji = true }.explained(L("Kies een andere emoji."))
                         .popover(isPresented: $choosingEmoji, arrowEdge: .trailing) {
                             EmojiPicker { new in
                                 if design.name == EmojiCatalog.name(of: e) { design.name = EmojiCatalog.name(of: new) }
@@ -225,18 +225,18 @@ struct EditorView: View {
                         }
                 }
             } else {
-                Button(L("Andere foto of GIF…")) { importing = true }
-                Picker(L("Uitsnede"), selection: Binding(get: { sticker.crop }, set: { c in set { $0.crop = c } })) { ForEach(Sticker.Crop.allCases) { Text($0.title).tag($0) } }
+                Button(L("Andere foto of GIF…")) { importing = true }.explained(L("Kies een andere foto of GIF."))
+                Picker(L("Uitsnede"), selection: Binding(get: { sticker.crop }, set: { c in set { $0.crop = c } })) { ForEach(Sticker.Crop.allCases) { Text($0.title).tag($0) } }.explained(L("Hoe je foto in de cursor past."))
                     .pickerStyle(.segmented).labelsHidden()
                 if case .file(let file) = sticker.picture {
-                    ForEach(ImageFiles.advice(file), id: \.self) { Text($0).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                    ForEach(ImageFiles.advice(file), id: \.self) { Text($0).font(.callout).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true) }
                 }
             }
-            row(L("Pijltje")) { Toggle(L("Pijltje"), isOn: Binding(get: { sticker.hasPointer }, set: { on in set { $0.hasPointer = on } })).toggleStyle(.switch).controlSize(.small) }
+            row(L("Pijltje")) { Toggle(L("Pijltje"), isOn: Binding(get: { sticker.hasPointer }, set: { on in set { $0.hasPointer = on } })).toggleStyle(.switch).controlSize(.small) }.explained(L("Zet een klein pijltje bij je plaatje, zodat je ziet waar je klikt."))
             if sticker.hasPointer {
                 row(L("Kleur en rand")) {
-                    ColorPicker(L("Kleur"), selection: Binding(get: { sticker.pointer.fill.color }, set: { c in set { $0.pointer.fill = RGBA(c); $0.pointer.fill2 = RGBA(c) } }))
-                    ColorPicker(L("Rand"), selection: Binding(get: { sticker.pointer.outline.color }, set: { c in set { $0.pointer.outline = RGBA(c) } }))
+                    ColorPicker(L("Kleur"), selection: Binding(get: { sticker.pointer.fill.color }, set: { c in set { $0.pointer.fill = RGBA(c); $0.pointer.fill2 = RGBA(c) } })).explained(L("De kleur van het pijltje."))
+                    ColorPicker(L("Rand"), selection: Binding(get: { sticker.pointer.outline.color }, set: { c in set { $0.pointer.outline = RGBA(c) } })).explained(L("De rand van het pijltje."))
                 }
             }
         }
@@ -286,7 +286,7 @@ struct EditorView: View {
         }
         return VStack(alignment: .leading, spacing: 10) {
             row(L("Vorm")) {
-                Button { choosingShape = true } label: { Text(style.kind.title + "…") }
+                Button { choosingShape = true } label: { Text(style.kind.title + "…") }.explained(L("Kies een andere vorm."))
                     .accessibilityLabel(L("Vorm") + ": " + style.kind.title)
                     .popover(isPresented: $choosingShape, arrowEdge: .trailing) {
                         ShapePicker(style: style) { k in
@@ -301,27 +301,27 @@ struct EditorView: View {
                 Picker(L("Patroon"), selection: Binding(get: { style.pattern }, set: { p in set { $0.pattern = p } })) {
                     Text(L("Geen")).tag(ShapePattern?.none)
                     ForEach(ShapePattern.allCases) { Text($0.title).tag(ShapePattern?.some($0)) }
-                }
+                }.explained(L("Een patroon in je vorm."))
                 .fixedSize()
             }
             if style.pattern != .rainbow {
                 HStack(spacing: 8) {
                     Text(L("Kleuren"))
                     Spacer()
-                    ColorPicker(L("Kleur 1"), selection: color(\.fill))
-                    ColorPicker(L("Kleur 2"), selection: color(\.fill2))
+                    ColorPicker(L("Kleur 1"), selection: color(\.fill)).explained(L("De eerste kleur van je vorm."))
+                    ColorPicker(L("Kleur 2"), selection: color(\.fill2)).explained(L("De tweede kleur van je vorm."))
                 }
                 .labelsHidden()
             }
             HStack {
                 Text(L("Rand"))
                 Spacer()
-                ColorPicker(L("Rand"), selection: color(\.outline)).labelsHidden()
+                ColorPicker(L("Rand"), selection: color(\.outline)).labelsHidden().explained(L("De kleur van de rand."))
             }
             HStack {
                 Text(L("Gloed"))
                 Spacer()
-                Toggle(L("Gloed"), isOn: Binding(get: { style.glow }, set: { g in set { $0.glow = g } })).toggleStyle(.switch).controlSize(.small).labelsHidden()
+                Toggle(L("Gloed"), isOn: Binding(get: { style.glow }, set: { g in set { $0.glow = g } })).toggleStyle(.switch).controlSize(.small).labelsHidden().explained(L("Een zachte gloed rond je vorm."))
             }
         }
     }
@@ -346,7 +346,7 @@ struct MakerView: View {
             }
         } else {
             VStack(spacing: 12) {
-                Text(L("Kies een emoji")).font(.headline)
+                Text(L("Kies een emoji")).familyHeading(15)
                 EmojiPicker { e in
                     var d = CursorDesign.sticker(EmojiCatalog.name(of: e), .emoji(e))
                     d.role = role
@@ -373,7 +373,7 @@ private struct ShapePicker: View {
                             .background(RoundedRectangle(cornerRadius: 8).fill(kind == style.kind ? AnyShapeStyle(Color.accent.opacity(0.25)) : AnyShapeStyle(.clear)))
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).help(kind.title).accessibilityLabel(kind.title).accessibilityAddTraits(kind == style.kind ? .isSelected : [])
+                    .buttonStyle(.plain).explained(kind.title).accessibilityLabel(kind.title).accessibilityAddTraits(kind == style.kind ? .isSelected : [])
                 }
             }
             .padding(14)

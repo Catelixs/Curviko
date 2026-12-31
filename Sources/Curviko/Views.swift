@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Page: String, CaseIterable, Identifiable {
-    case themes, customize, buddies, tools, automatic, settings
+    case themes, customize, buddies, tools, settings
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -10,7 +10,6 @@ enum Page: String, CaseIterable, Identifiable {
         case .customize: return L("Aanpassen")
         case .buddies: return L("Buddy's")
         case .tools: return L("Handig")
-        case .automatic: return L("Automatisch")
         case .settings: return L("Instellingen")
         }
     }
@@ -20,7 +19,6 @@ enum Page: String, CaseIterable, Identifiable {
         case .customize: return "slider.horizontal.3"
         case .buddies: return "pawprint"
         case .tools: return "magnifyingglass"
-        case .automatic: return "clock"
         case .settings: return "gearshape"
         }
     }
@@ -72,20 +70,20 @@ struct ContentView: View {
             // Like the other apps of the family: the name on the left, the pages in the middle.
             TopBarLayout {
                 HStack(spacing: 7) {
-                    Text("Curviko").font(.system(size: 13, weight: .semibold))
+                    Text("Curviko").familyHeading(15)
                     Text("Beta").font(.system(size: 10, weight: .semibold)).padding(.horizontal, 5).padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 5).fill(Color.accent.opacity(0.28)))
                 }
                 .padding(.leading, 46).allowsHitTesting(false)
-                Picker(L("Pagina"), selection: $page) { ForEach(Page.allCases) { Text($0.title).tag($0) } }
+                Picker(L("Pagina"), selection: $page) { ForEach(Page.allCases) { Text($0.title).tag($0) } }.explained(L("Wissel tussen de pagina's van Curviko."))
                     .pickerStyle(.segmented).labelsHidden().controlSize(.large).fixedSize().tourSpot(.tabs)
                 HStack(spacing: 14) {
                     Button { searching = true } label: { Image(systemName: "magnifyingglass").font(.title3) }
                         .buttonStyle(.borderless).keyboardShortcut("f")
-                        .help(L("Zoeken (⌘F)")).accessibilityLabel(L("Zoeken"))
+                        .explained(L("Zoeken (⌘F)")).accessibilityLabel(L("Zoeken"))
                     Button { store.undo() } label: { Image(systemName: "arrow.uturn.backward").font(.title3) }
                         .buttonStyle(.borderless).keyboardShortcut("z").disabled(!store.canUndo)
-                        .help(L("Maak ongedaan (⌘Z)")).accessibilityLabel(L("Maak ongedaan"))
+                        .explained(L("Maak ongedaan (⌘Z)")).accessibilityLabel(L("Maak ongedaan"))
                 }
             }
             .padding(.horizontal, 20).frame(height: 52)
@@ -96,7 +94,6 @@ struct ContentView: View {
                 case .customize: CustomizeView(store: store, part: part)
                 case .buddies: BuddyView(store: store)
                 case .tools: ToolsView(store: store)
-                case .automatic: AutomationView(store: store)
                 case .settings: SettingsView(store: store)
                 }
             }
@@ -110,6 +107,7 @@ struct ContentView: View {
         // A new language reaches every text this way.
         .id(store.prefs.language)
         .tint(Color.accent)
+        .familyLook(.curviko(Color.accent, dark: scheme == .dark))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea(edges: .top)
         .alert("Curviko", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
@@ -156,7 +154,7 @@ struct Chip: View {
             .padding(.horizontal, 11).padding(.vertical, 5)
             .background(Capsule().fill(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.quaternary.opacity(0.6))))
             .contentShape(Capsule())
-        }
+        }.explained(L("Kies welke thema's je hieronder ziet."))
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -166,7 +164,7 @@ struct Card: ViewModifier {
     var hovering: Bool
     func body(content: Content) -> some View {
         content
-            .background(selected ? AnyShapeStyle(Color.accent.opacity(0.12)) : AnyShapeStyle(.quaternary.opacity(hovering ? 0.75 : 0.45)))
+            .background(selected ? AnyShapeStyle(Color.accent.opacity(0.12)) : AnyShapeStyle(Color.box(hovering: hovering)))
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Color.accent : .clear, lineWidth: 2))
             .contentShape(RoundedRectangle(cornerRadius: 14))
@@ -181,9 +179,9 @@ struct BlockerRow: View {
 
     var body: some View {
         let row = HStack(spacing: 12) {
-            Label(blocker.text, systemImage: "info.circle").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Label(blocker.text, systemImage: "info.circle").foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            if !blocker.button.isEmpty { Button(blocker.button, action: blocker.solve) }
+            if !blocker.button.isEmpty { Button(blocker.button, action: blocker.solve).explained(L("Zet aan wat hiervoor nodig is.")) }
         }
         if isCard { row.padding(14).modifier(Card(selected: false, hovering: false)) } else { row }
     }
@@ -193,7 +191,7 @@ struct BlockerRow: View {
 private struct Reason: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { Text(text).font(.caption).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true) }
 }
 
 // MARK: Themes
@@ -235,12 +233,12 @@ struct ThemesView: View {
                         Button { opening = true } label: { Label(L("Thema openen…"), systemImage: "square.and.arrow.down").fixedSize() }
                         Button { opening = true } label: { Label(L("Thema openen…"), systemImage: "square.and.arrow.down").labelStyle(.iconOnly) }
                     }
-                    .buttonStyle(.borderless).help(L("Een thema openen dat iemand je stuurde")).accessibilityLabel(L("Thema openen…"))
+                    .buttonStyle(.borderless).explained(L("Een thema openen dat iemand je stuurde")).accessibilityLabel(L("Thema openen…"))
                 }
                 let list = shown
                 if list.isEmpty {
                     Text(shelf == .starred ? L("Nog geen thema's met een ster. Zet je muis op een thema en klik op de ster.") : L("Nog geen eigen thema's. Pas er een aan en bewaar het."))
-                        .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 48)
+                        .foregroundStyle(Color.quiet).frame(maxWidth: .infinity).padding(.vertical, 48)
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 16)], spacing: 16) { ForEach(list) { card($0) } }
                 // Quietly at the very end, under all themes.
@@ -306,22 +304,22 @@ private struct Hero: View {
         let e = store.shownEffects
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(L("Nu in gebruik")).font(.callout).foregroundStyle(.secondary)
-                Text((store.state.themes.first { store.isCurrent($0) } ?? store.themes.first { store.isCurrent($0) }).map(store.title) ?? L("Jouw mix")).font(.title.bold()).lineLimit(1)
-                Text(store.summary).foregroundStyle(.secondary).lineLimit(1)
+                Text(L("Nu in gebruik")).font(.callout).foregroundStyle(Color.quiet)
+                Text((store.state.themes.first { store.isCurrent($0) } ?? store.themes.first { store.isCurrent($0) }).map(store.title) ?? L("Jouw mix")).familyHeading(25).lineLimit(1)
+                Text(store.summary).foregroundStyle(Color.quiet).lineLimit(1)
                 HStack(spacing: 10) {
-                    Button(action: customize) { Label(L("Aanpassen"), systemImage: "slider.horizontal.3") }.buttonStyle(.borderedProminent)
-                    if !isSaved { Button(L("Bewaar als thema"), action: save) }
+                    Button(action: customize) { Label(L("Aanpassen"), systemImage: "slider.horizontal.3") }.buttonStyle(.familyMain).explained(L("Verander de cursor, onscherpte, het spoor en de klik van dit thema."))
+                    if !isSaved { Button(L("Bewaar als thema"), action: save).explained(L("Bewaar wat je nu ziet als eigen thema.")) }
                     // Your own theme can go to a friend straight from here; before, only a right click could.
                     if let own = store.state.themes.first(where: { store.isCurrent($0) }) {
                         Button { store.export(own) } label: { Label(L("Deel…"), systemImage: "square.and.arrow.up") }
-                            .help(L("Delen als bestand…"))
+                            .explained(L("Delen als bestand…"))
                     }
-                    Button { store.surprise() } label: { Label(L("Verras me"), systemImage: "dice") }
+                    Button { store.surprise() } label: { Label(L("Verras me"), systemImage: "dice") }.explained(L("Kiest een willekeurige mix. Met ⌘Z ga je terug."))
                     // A safe way out while trying things: the plain macOS cursor, and ⌘Z brings the theme back.
                     if let plain = Catalog.theme(1), !store.isCurrent(plain) {
                         Button(L("Gewone cursor")) { store.apply(plain) }.buttonStyle(.link)
-                            .help(L("Terug naar de gewone macOS-cursor, zonder effecten. Met ⌘Z krijg je je thema terug."))
+                            .explained(L("Terug naar de gewone macOS-cursor, zonder effecten. Met ⌘Z krijg je je thema terug."))
                     }
                 }
                 .controlSize(.large).fixedSize().padding(.top, 10)
@@ -394,7 +392,7 @@ private struct ThemeCard: View {
                 .padding(.leading, 4).padding(.trailing, 28).frame(height: 32)
             }
             .contentShape(Rectangle())
-        }
+        }.explained(L("Zet dit thema aan. Met ⌘Z ga je terug."))
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .overlay(alignment: .bottomTrailing) {
@@ -402,21 +400,21 @@ private struct ThemeCard: View {
                 Image(systemName: starred ? "star.fill" : "star").foregroundStyle(starred ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary)).frame(width: 28, height: 32).contentShape(Rectangle())
             }
             .buttonStyle(.plain).opacity(starred || hovering ? 1 : 0)
-            .help(L("Thema's met een ster gebruik je bij willekeurig wisselen en met de sneltoets voor het volgende thema."))
+            .explained(L("Thema's met een ster gebruik je bij willekeurig wisselen en met de sneltoets voor het volgende thema."))
             .accessibilityLabel(name + ": " + (starred ? L("Ster weghalen") : L("Ster geven")))
         }
         .overlay(alignment: .topLeading) {
             Button(action: change) {
                 Image(systemName: "slider.horizontal.3").frame(width: 28, height: 28).background(.regularMaterial, in: Circle()).padding(8).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).opacity(hovering ? 1 : 0).help(L("Aanpassen")).accessibilityLabel(name + ": " + L("Aanpassen"))
+            .buttonStyle(.plain).opacity(hovering ? 1 : 0).explained(L("Aanpassen")).accessibilityLabel(name + ": " + L("Aanpassen"))
         }
         .overlay(alignment: .topTrailing) {
             if store.state.themes.contains(theme) {
                 Button { store.export(theme) } label: {
                     Image(systemName: "square.and.arrow.up").frame(width: 28, height: 28).background(.regularMaterial, in: Circle()).padding(8).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).opacity(hovering ? 1 : 0).help(L("Delen als bestand…")).accessibilityLabel(name + ": " + L("Deel…"))
+                .buttonStyle(.plain).opacity(hovering ? 1 : 0).explained(L("Delen als bestand…")).accessibilityLabel(name + ": " + L("Deel…"))
             }
         }
         .onHover { hovering = $0 }
@@ -476,13 +474,13 @@ struct CustomizeView: View {
         return Button { part = p } label: {
             VStack(spacing: 1) {
                 Text("\(p.rawValue + 1)  " + p.title).fontWeight(.semibold).foregroundStyle(on ? Color.accent : .primary)
-                Text(choice).font(.caption).foregroundStyle(.secondary)
+                Text(choice).font(.caption).foregroundStyle(Color.quiet)
             }
             .lineLimit(1).padding(.horizontal, 6)
             .frame(maxWidth: .infinity).frame(height: 42)
             .background(RoundedRectangle(cornerRadius: 9).fill(on ? AnyShapeStyle(scheme == .dark ? Color(white: 0.24) : .white) : AnyShapeStyle(.clear)).shadow(color: .black.opacity(on ? 0.14 : 0), radius: 2, y: 1))
             .contentShape(Rectangle())
-        }
+        }.explained(L("Open deze stap. Met rechts klikken maak je hem leeg."))
         .buttonStyle(.plain)
         .contextMenu { ForEach(pieces(p).filter(store.isUsed)) { q in Button(q == .sound ? L("Geluid weghalen") : L("Weghalen")) { store.remove(q) } } }
         .accessibilityLabel(L("Stap") + " \(p.rawValue + 1): " + p.title + ", " + choice).accessibilityAddTraits(on ? .isSelected : [])
@@ -517,29 +515,29 @@ struct CustomizeView: View {
                 let sizeReason = store.sizeReason, colorReason = store.colorReason
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text(L("Grootte")).font(.headline)
+                        Text(L("Grootte")).familyHeading(15)
                         Spacer()
-                        Text("\(Int((store.scale * 100).rounded()))%").foregroundStyle(.secondary).monospacedDigit()
+                        Text("\(Int((store.scale * 100).rounded()))%").foregroundStyle(Color.quiet).monospacedDigit()
                     }
-                    Slider(value: Binding(get: { store.scale }, set: { store.scale = ($0 * 20).rounded() / 20 }), in: 0.5...2.5) { Text(L("Grootte")) }
+                    Slider(value: Binding(get: { store.scale }, set: { store.scale = ($0 * 20).rounded() / 20 }), in: 0.5...2.5) { Text(L("Grootte")) }.explained(L("Maakt je cursor groter of kleiner."))
                         .labelsHidden().disabled(sizeReason != nil)
                     if let sizeReason { Reason(sizeReason) }
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text(L("Kleur")).font(.headline)
+                        Text(L("Kleur")).familyHeading(15)
                         Spacer()
-                        if store.state.tint != nil { Button(L("Origineel")) { store.clearTint() }.buttonStyle(.link).help(L("Geef de cursor zijn eigen kleuren terug.")) }
+                        if store.state.tint != nil { Button(L("Origineel")) { store.clearTint() }.buttonStyle(.link).explained(L("Geef de cursor zijn eigen kleuren terug.")) }
                     }
                     Group {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 10) {
                             ForEach(Array(Tint.choices.enumerated()), id: \.offset) { i, t in swatch(t, i) }
                         }
                         HStack {
-                            Text(L("Eigen kleuren")).font(.callout).foregroundStyle(.secondary)
+                            Text(L("Eigen kleuren")).font(.callout).foregroundStyle(Color.quiet)
                             Spacer()
-                            ColorPicker(L("Kleur 1"), selection: own(\.first), supportsOpacity: false)
-                            ColorPicker(L("Kleur 2"), selection: own(\.second), supportsOpacity: false)
+                            ColorPicker(L("Kleur 1"), selection: own(\.first), supportsOpacity: false).explained(L("Kies zelf de eerste kleur van je cursor."))
+                            ColorPicker(L("Kleur 2"), selection: own(\.second), supportsOpacity: false).explained(L("Kies zelf de tweede kleur van je cursor."))
                         }
                         .labelsHidden()
                     }
@@ -564,7 +562,7 @@ struct CustomizeView: View {
                 .padding(3)
                 .overlay(Circle().strokeBorder(on ? Color.accent : .clear, lineWidth: 2))
                 .contentShape(Circle())
-        }
+        }.explained(L("Geef je cursor deze kleuren. Met Origineel gaan ze terug."))
         .buttonStyle(.plain).accessibilityLabel(L("Kleur") + " \(i + 1)").accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -593,12 +591,12 @@ struct TryStage: View {
         let live = hovering && store.effectsBlocker == nil && store.cursorBlocker == nil
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
-                if !isLow { Text(store.themes.first { store.isCurrent($0) }.map { L("Thema") + ": " + store.title($0) } ?? L("Jouw mix, nog niet bewaard")).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
-                Text(L("Probeer het hier")).font(isLow ? .title3.bold() : .title.bold())
-                if !isLow { Text(L("Beweeg, klik en sleep. De stip laat zien waar je klikt.")).foregroundStyle(.secondary).lineLimit(1) }
+                if !isLow { Text(store.themes.first { store.isCurrent($0) }.map { L("Thema") + ": " + store.title($0) } ?? L("Jouw mix, nog niet bewaard")).font(.callout).foregroundStyle(Color.quiet).lineLimit(1) }
+                Text(L("Probeer het hier")).familyHeading(isLow ? 19 : 25)
+                if !isLow { Text(L("Beweeg, klik en sleep. De stip laat zien waar je klikt.")).foregroundStyle(Color.quiet).lineLimit(1) }
                 HStack(spacing: 10) {
-                    Button(L("Bewaar als thema"), action: save).buttonStyle(.borderedProminent).disabled(isSaved).help(isSaved ? L("Dit thema is al bewaard.") : "")
-                    Button { store.surprise() } label: { Label(L("Verras me"), systemImage: "dice") }
+                    Button(L("Bewaar als thema"), action: save).buttonStyle(.familyMain).disabled(isSaved).explained(isSaved ? L("Dit thema is al bewaard.") : L("Bewaar wat je nu ziet als eigen thema."))
+                    Button { store.surprise() } label: { Label(L("Verras me"), systemImage: "dice") }.explained(L("Kiest een willekeurige mix. Met ⌘Z ga je terug."))
                 }
                 .controlSize(isLow ? .regular : .large).fixedSize().padding(.top, isLow ? 4 : 10)
             }
@@ -658,7 +656,7 @@ struct TryStage: View {
                 .overlay(Circle().strokeBorder(.gray.opacity(0.4), lineWidth: 0.5))
                 .frame(width: 18, height: 18).padding(3).overlay(Circle().strokeBorder(on ? Color.accent : .clear, lineWidth: 2)).contentShape(Circle())
         }
-        .buttonStyle(.plain).help(g.title).accessibilityLabel(g.title).accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(.plain).explained(L("Probeer je cursor op deze achtergrond.")).accessibilityLabel(g.title).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -676,34 +674,34 @@ struct CursorsView: View {
         ScrollView {
             VStack(spacing: 18) {
                 HStack {
-                    Picker(L("Cursor voor"), selection: $role) { ForEach(CursorRole.allCases) { Text($0.title).tag($0) } }
+                    Picker(L("Cursor voor"), selection: $role) { ForEach(CursorRole.allCases) { Text($0.title).tag($0) } }.explained(L("Kies voor welke cursor je hieronder iets kiest: pijl, hand of tekst."))
                         .pickerStyle(.segmented).labelsHidden().fixedSize()
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         Toggle(L("Overal mijn cursor"), isOn: Binding(get: { store.everywhere }, set: { store.everywhere = $0 }))
                             .toggleStyle(.switch).controlSize(.small)
                             .disabled(store.cursorBlocker != nil || store.design(for: .arrow) == nil)
-                            .help(store.design(for: .arrow) == nil ? L("Kies eerst een eigen pijl.") : L("Gebruik je pijl ook waar macOS een andere cursor zou tonen, zoals bij links, tekst en vensterranden."))
+                            .explained(store.design(for: .arrow) == nil ? L("Kies eerst een eigen pijl.") : L("Gebruik je pijl ook waar macOS een andere cursor zou tonen, zoals bij links, tekst en vensterranden."))
                         Text(store.design(for: .arrow) == nil ? L("Kies eerst een eigen pijl.") : L("Je pijl ook bij links, tekst en vensterranden."))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Color.quiet)
                     }
                 }
                 if let b = store.cursorBlocker { BlockerRow(blocker: b) }
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(L("Maak je eigen cursor")).font(.headline).accessibilityAddTraits(.isHeader)
-                        Text(L("of sleep een foto of Windows-cursor hierheen")).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                        Text(L("Maak je eigen cursor")).familyHeading(15).accessibilityAddTraits(.isHeader)
+                        Text(L("of sleep een foto of Windows-cursor hierheen")).font(.callout).foregroundStyle(Color.quiet).lineLimit(1)
                     }
-                    .help(L("Elke maat foto of GIF werkt: Curviko maakt hem passend. Het mooist is vierkant, vanaf 256 × 256 pixels. Je kunt bestanden, ook Windows-cursors (.cur en .ani), hierheen slepen."))
+                    .explained(L("Elke maat foto of GIF werkt: Curviko maakt hem passend. Het mooist is vierkant, vanaf 256 × 256 pixels. Je kunt bestanden, ook Windows-cursors (.cur en .ani), hierheen slepen."))
                     HStack(spacing: 10) {
-                        MakeButton(title: "Emoji", symbol: "face.smiling") { making = Making() }
-                        MakeButton(title: L("Foto of GIF"), symbol: "photo") { importing = true }
+                        MakeButton(title: "Emoji", symbol: "face.smiling") { making = Making() }.explained(L("Maak een cursor van een emoji."))
+                        MakeButton(title: L("Foto of GIF"), symbol: "photo") { importing = true }.explained(L("Maak een cursor van een foto of GIF van je Mac."))
                         MakeButton(title: L("Vorm"), symbol: "square.on.circle") {
                             making = Making(design: .shape(L("Mijn vorm"), role == .hand ? .hand : role == .text ? .beam : .arrow, 0x7C5CFF, 0x21D4FD, role: role))
-                        }
+                        }.explained(L("Maak een cursor van een vorm in je eigen kleuren."))
                         MakeButton(title: "Pixel art", symbol: "squareshape.split.3x3") {
                             making = Making(design: CursorDesign(name: L("Mijn cursor"), source: .pixels(PixelArt()), hotspot: .zero, role: role))
-                        }
+                        }.explained(L("Teken je eigen cursor, pixel voor pixel."))
                     }
                 }
                 if store.state.cursorsEnabled, let d = store.design(for: role) { animation(d) }
@@ -731,7 +729,7 @@ struct CursorsView: View {
 
     private func list<C: View>(_ title: String, @ViewBuilder _ cards: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            Text(title).familyHeading(15).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 12, content: cards)
         }
     }
@@ -762,17 +760,17 @@ struct CursorsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("Als je stilstaat"))
                     Text(d.idle == nil ? L("Laat iets anders zien als je de muis even niet beweegt.") : L("Na") + " \(Int(d.idleAfter ?? CursorDesign.idleDelay)) " + L("seconden"))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Color.quiet)
                 }
                 Spacer()
-                Button(d.idle == nil ? L("Kies…") : L("Aanpassen…")) { making = Making(design: store.editable(tinted), part: .idle) }
-                if d.idle != nil { Button(L("Verwijderen")) { store.removeIdle(d) } }
+                Button(d.idle == nil ? L("Kies…") : L("Aanpassen…")) { making = Making(design: store.editable(tinted), part: .idle) }.explained(L("Kies een beeld voor als je de muis even stilhoudt."))
+                if d.idle != nil { Button(L("Verwijderen")) { store.removeIdle(d) }.explained(L("Haal het stilstandbeeld weg.")) }
             }
             if d.idle != nil, store.hiddenBeforeRest != nil {
                 HStack {
                     Reason(L("Dit zie je nu niet: de cursor verbergt zich al na") + " \(Int(store.prefs.tools.hideAfter)) " + L("seconden") + ".")
                     Spacer()
-                    Button(L("Verberg later")) { store.hideAfterRest() }.controlSize(.small)
+                    Button(L("Verberg later")) { store.hideAfterRest() }.controlSize(.small).explained(L("Verbergt de cursor pas na je stilstandbeeld."))
                 }
             }
         }
@@ -840,12 +838,12 @@ private struct CursorCard: View {
             }
             .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 8)
             .modifier(Card(selected: selected, hovering: hovering))
-        }
+        }.explained(L("Gebruik deze cursor. Met ⌘Z ga je terug."))
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
             if let edit {
                 Button(action: edit) { Image(systemName: "pencil").padding(8).contentShape(Rectangle()) }
-                    .buttonStyle(.borderless).opacity(hovering ? 1 : 0).help(L("Aanpassen")).accessibilityLabel(title + ": " + L("Aanpassen"))
+                    .buttonStyle(.borderless).opacity(hovering ? 1 : 0).explained(L("Aanpassen")).accessibilityLabel(title + ": " + L("Aanpassen"))
             }
         }
         .onHover { hovering = $0 }
@@ -893,16 +891,16 @@ struct Panel<Content: View>: View {
             if let isOpen {
                 Button { isOpen.wrappedValue.toggle() } label: {
                     HStack {
-                        Text(title).font(.headline)
+                        Text(title).familyHeading(15)
                         Spacer()
-                        Image(systemName: "chevron.right").rotationEffect(.degrees(isOpen.wrappedValue ? 90 : 0)).foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right").rotationEffect(.degrees(isOpen.wrappedValue ? 90 : 0)).foregroundStyle(Color.quiet)
                     }
                     .contentShape(Rectangle())
-                }
+                }.explained(L("Klap dit open of dicht."))
                 .buttonStyle(.plain).accessibilityValue(isOpen.wrappedValue ? L("open") : L("dicht"))
             } else {
                 HStack {
-                    Text(title).font(.headline)
+                    Text(title).familyHeading(15)
                     Spacer()
                     if let info { ArtInfoButton(place: info) }
                 }
@@ -927,8 +925,8 @@ struct SettingRow<Content: View>: View {
     func color(_ key: WritableKeyPath<EffectSettings, RGBA>) -> Binding<Color> {
         Binding(get: { self.effects[keyPath: key].color }, set: { self.effects[keyPath: key] = RGBA($0) })
     }
-    func slider(_ title: String, _ key: WritableKeyPath<EffectSettings, Double>, _ range: ClosedRange<Double>, _ unit: DetailUnit) -> some View {
-        DetailSlider(title: title, value: bind(key), range: range, unit: unit)
+    func slider(_ title: String, _ key: WritableKeyPath<EffectSettings, Double>, _ range: ClosedRange<Double>, _ unit: DetailUnit, help: String) -> some View {
+        DetailSlider(title: title, value: bind(key), range: range, unit: unit, help: help)
     }
 }
 
@@ -941,7 +939,7 @@ struct BlurView: View {
     var body: some View {
         let e = store.effects, face = store.tileFace
         Panel(title: L("Bewegingsonscherpte"), info: .blur) {
-            Text(L("Vervaagt je cursor bij snelle bewegingen, zoals in een film.")).foregroundStyle(.secondary)
+            Text(L("Vervaagt je cursor bij snelle bewegingen, zoals in een film.")).foregroundStyle(Color.quiet)
             LazyVGrid(columns: tileColumns, spacing: 10) {
                 ForEach(BlurLevel.allCases) { level in
                     let look = changed(e.only(.blur)) { if level == .custom { $0.tuneBlur(); $0.blurImage = "" } else { $0.blur = level } }
@@ -956,16 +954,16 @@ struct BlurView: View {
         .modifier(TakesArt(store: store, place: .blur, isChoosing: $importing))
         if e.blur != .off {
             Details(store: store, place: .blur) {
-                if e.blur != .custom { Text(L("Verschuif iets, dan maak je er je eigen versie van.")).font(.callout).foregroundStyle(.secondary) }
+                if e.blur != .custom { Text(L("Verschuif iets, dan maak je er je eigen versie van.")).font(.callout).foregroundStyle(Color.quiet) }
                 slider(L("Lengte"), \.blurTime, 0.01...0.3, .milliseconds, preset: e.blur.shutter, help: L("Hoeveel van de beweging je terugziet."))
                 slider(L("Sterkte"), \.blurStrength, 0.05...1, .words(L("zwak"), L("sterk")), preset: e.blur.opacity, help: L("Hoe duidelijk de waas is."))
                 slider(L("Ruimte ertussen"), \.blurGap, 1...40, .points, preset: 2.5, help: L("Klein is een zachte waas, groot zijn losse plaatjes."))
                 slider(L("Grootte aan het eind"), \.blurTail, 0...2, .words(L("smal"), L("breed")), preset: 1, help: L("Laat de waas smaller of juist breder worden."))
                 slider(L("Begint bij snelheid"), \.blurFrom, 0...2000, .speed, preset: 250, help: L("Hoger: alleen bij snelle bewegingen."))
-                if e.art(.blur) != nil { store.slider(L("Grootte van het plaatje"), \.blurImageSize, 0.3...4, .words(L("klein"), L("groot"))) }
+                if e.art(.blur) != nil { store.slider(L("Grootte van het plaatje"), \.blurImageSize, 0.3...4, .words(L("klein"), L("groot")), help: L("Hoe groot je eigen plaatje in de waas is.")) }
                 SettingRow(title: L("Eén kleur")) {
-                    if e.blur == .custom, e.blurTinted { ColorPicker(L("Kleur"), selection: store.color(\.blurColor), supportsOpacity: false) }
-                    Toggle(L("Eén kleur"), isOn: Binding(get: { e.blur == .custom && e.blurTinted }, set: { on in store.effects = changed(e) { $0.tuneBlur(); $0.blurTinted = on } })).toggleStyle(.switch).controlSize(.small)
+                    if e.blur == .custom, e.blurTinted { ColorPicker(L("Kleur"), selection: store.color(\.blurColor), supportsOpacity: false).explained(L("De kleur van de waas.")) }
+                    Toggle(L("Eén kleur"), isOn: Binding(get: { e.blur == .custom && e.blurTinted }, set: { on in store.effects = changed(e) { $0.tuneBlur(); $0.blurTinted = on } })).toggleStyle(.switch).controlSize(.small).explained(L("Geeft de waas één kleur in plaats van de kleuren van je cursor."))
                 }
             }
         }
@@ -973,7 +971,7 @@ struct BlurView: View {
 
     /// Shows the value of a ready-made blur too. Moving it makes the blur your own.
     private func slider(_ title: String, _ key: WritableKeyPath<EffectSettings, Double>, _ range: ClosedRange<Double>, _ unit: DetailUnit, preset: Double, help: String) -> some View {
-        DetailSlider(title: title, value: Binding(get: { store.effects.blur == .custom ? store.effects[keyPath: key] : preset }, set: { new in store.effects = changed(store.effects) { $0.tuneBlur(); $0[keyPath: key] = new } }), range: range, unit: unit).help(help)
+        DetailSlider(title: title, value: Binding(get: { store.effects.blur == .custom ? store.effects[keyPath: key] : preset }, set: { new in store.effects = changed(store.effects) { $0.tuneBlur(); $0[keyPath: key] = new } }), range: range, unit: unit, help: help)
     }
 }
 
@@ -997,23 +995,23 @@ struct TrailView: View {
         .modifier(TakesArt(store: store, place: .trail, isChoosing: $importing))
         if e.trail != .none {
             Details(store: store, place: .trail) {
-                store.slider(L("Lengte"), \.trailLife, 0.1...2, .milliseconds)
-                if e.trail != .ghosts { store.slider(e.trail == .emoji || e.trail == .image ? L("Grootte") : L("Dikte"), \.trailWidth, 2...48, .points) }
-                store.slider(L("Zichtbaarheid"), \.trailOpacity, 0.1...1, .words(L("doorzichtig"), L("vol")))
-                if ![.ghosts, .bubbles].contains(e.trail) { store.slider(L("Wordt kleiner"), \.trailTaper, 0...1.4, .words(L("gelijk"), L("spits"))) }
-                if e.trail != .line { store.slider(L("Ruimte ertussen"), \.trailGap, 0.3...5, .words(L("klein"), L("groot"))) }
-                if loose { store.slider(L("Zwalkt opzij"), \.trailSpread, 0...4, .words(L("recht"), L("wild"))) }
-                if loose { store.slider(L("Valt of stijgt"), \.trailFall, -400...400, .signed) }
+                store.slider(L("Lengte"), \.trailLife, 0.1...2, .milliseconds, help: L("Hoe lang het spoor achter je cursor blijft."))
+                if e.trail != .ghosts { store.slider(e.trail == .emoji || e.trail == .image ? L("Grootte") : L("Dikte"), \.trailWidth, 2...48, .points, help: L("Hoe breed het spoor is.")) }
+                store.slider(L("Zichtbaarheid"), \.trailOpacity, 0.1...1, .words(L("doorzichtig"), L("vol")), help: L("Hoe goed je het spoor ziet."))
+                if ![.ghosts, .bubbles].contains(e.trail) { store.slider(L("Wordt kleiner"), \.trailTaper, 0...1.4, .words(L("gelijk"), L("spits")), help: L("Laat het spoor naar het eind dunner worden.")) }
+                if e.trail != .line { store.slider(L("Ruimte ertussen"), \.trailGap, 0.3...5, .words(L("klein"), L("groot")), help: L("Hoeveel ruimte er tussen de stukjes van het spoor zit.")) }
+                if loose { store.slider(L("Zwalkt opzij"), \.trailSpread, 0...4, .words(L("recht"), L("wild")), help: L("Hoe ver de stukjes opzij dwarrelen.")) }
+                if loose { store.slider(L("Valt of stijgt"), \.trailFall, -400...400, .signed, help: L("Links stijgen de stukjes op, rechts vallen ze naar beneden.")) }
                 if e.trail == .image {
-                    SettingRow(title: L("Wijst met de muis mee")) { Toggle(L("Wijst met de muis mee"), isOn: store.bind(\.trailAims)).toggleStyle(.switch).controlSize(.small) }
+                    SettingRow(title: L("Wijst met de muis mee")) { Toggle(L("Wijst met de muis mee"), isOn: store.bind(\.trailAims)).toggleStyle(.switch).controlSize(.small) }.explained(L("Draait de plaatjes in het spoor mee met de richting waarin je beweegt."))
                 }
-                if e.trail == .emoji || (e.trail == .image && !e.trailAims) { store.slider(L("Scheef gezet"), \.trailTurn, 0...4, .words(L("recht"), L("scheef"))) }
+                if e.trail == .emoji || (e.trail == .image && !e.trailAims) { store.slider(L("Scheef gezet"), \.trailTurn, 0...4, .words(L("recht"), L("scheef")), help: L("Hoe scheef elk plaatje in het spoor staat.")) }
                 if ![.ghosts, .emoji, .image].contains(e.trail) {
-                    SettingRow(title: L("Regenboog")) { Toggle(L("Regenboog"), isOn: store.bind(\.rainbow)).toggleStyle(.switch).controlSize(.small) }
+                    SettingRow(title: L("Regenboog")) { Toggle(L("Regenboog"), isOn: store.bind(\.rainbow)).toggleStyle(.switch).controlSize(.small) }.explained(L("Laat het spoor door alle kleuren lopen."))
                     if !e.rainbow {
                         SettingRow(title: L("Eigen spoorkleuren")) {
-                            ColorPicker(L("Beginkleur"), selection: store.color(\.trailStart), supportsOpacity: false)
-                            ColorPicker(L("Eindkleur"), selection: store.color(\.trailEnd), supportsOpacity: false)
+                            ColorPicker(L("Beginkleur"), selection: store.color(\.trailStart), supportsOpacity: false).explained(L("De kleur vlak achter je cursor."))
+                            ColorPicker(L("Eindkleur"), selection: store.color(\.trailEnd), supportsOpacity: false).explained(L("De kleur aan het eind van het spoor."))
                         }
                     }
                 }
@@ -1022,15 +1020,20 @@ struct TrailView: View {
     }
 }
 
-/// All sliders of one effect, with a way back.
+/// All sliders of one effect, with a way back. Closed at first, so the step stays calm; it remembers what you chose.
 private struct Details<Content: View>: View {
     @ObservedObject var store: Store
     let place: EffectArt.Place
-    @ViewBuilder let content: Content
+    let content: Content
+    @AppStorage private var isOpen: Bool
+    init(store: Store, place: EffectArt.Place, @ViewBuilder content: () -> Content) {
+        (self.store, self.place, self.content) = (store, place, content())
+        _isOpen = AppStorage(wrappedValue: false, "more-\(place.rawValue)")
+    }
     var body: some View {
-        Panel(title: L("Details")) {
+        Panel(title: L("Meer"), isOpen: $isOpen) {
             content
-            HStack { Spacer(); Button(L("Standaardwaarden")) { store.resetDetails(place) }.controlSize(.small).disabled(place == .blur && store.effects.blur != .custom) }
+            HStack { Spacer(); Button(L("Standaardwaarden")) { store.resetDetails(place) }.controlSize(.small).disabled(place == .blur && store.effects.blur != .custom).explained(L("Zet de schuifjes hierboven terug zoals ze waren.")) }
         }
     }
 }
@@ -1068,15 +1071,17 @@ struct DetailSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     let unit: DetailUnit
+    /// What changes when you move it, shown when the mouse rests on it.
+    let help: String
     var body: some View {
         SettingRow(title: title) {
             if let ends = unit.ends {
-                Text(ends.low).font(.caption).foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
-                Slider(value: $value, in: range) { Text(title) }.frame(width: 200).help(unit.text(value)).accessibilityValue(unit.text(value))
-                Text(ends.high).font(.caption).foregroundStyle(.secondary).frame(width: 66, alignment: .leading)
+                Text(ends.low).font(.caption).foregroundStyle(Color.quiet).frame(width: 52, alignment: .trailing)
+                Slider(value: $value, in: range) { Text(title) }.frame(width: 200).explained(help + " (" + unit.text(value) + ")").accessibilityValue(unit.text(value))
+                Text(ends.high).font(.caption).foregroundStyle(Color.quiet).frame(width: 66, alignment: .leading)
             } else {
-                Slider(value: $value, in: range) { Text(title) }.frame(width: 200)
-                Text(unit.text(value)).font(.callout).foregroundStyle(.secondary).monospacedDigit().frame(width: 66, alignment: .trailing)
+                Slider(value: $value, in: range) { Text(title) }.frame(width: 200).explained(help)
+                Text(unit.text(value)).font(.callout).foregroundStyle(Color.quiet).monospacedDigit().frame(width: 66, alignment: .trailing)
             }
         }
         .accessibilityElement(children: .contain)
@@ -1095,23 +1100,23 @@ struct ClickView: View {
                 if let blocked { BlockerRow(blocker: blocked, isCard: false) } else if let arrow {
                     HStack(spacing: 16) {
                         picture(L("Bewegen"), CursorFace(Store.tinted(arrow, store.state.tint) ?? arrow))
-                        Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                        Image(systemName: "arrow.right").foregroundStyle(Color.quiet)
                         picture(L("Klik"), (Store.tinted(arrow, store.state.tint) ?? arrow).whenPressed.flatMap { CursorFace($0) })
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(L("Je cursor wisselt zolang je de muisknop indrukt.")).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            Text(L("Je cursor wisselt zolang je de muisknop indrukt.")).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
                             HStack {
-                                Button(arrow.pressed == nil ? L("Kies…") : L("Aanpassen…")) { editing = store.editable(Store.tinted(arrow, store.state.tint) ?? arrow) }
-                                if arrow.pressed != nil { Button(L("Verwijderen")) { store.removePressed(arrow) } }
+                                Button(arrow.pressed == nil ? L("Kies…") : L("Aanpassen…")) { editing = store.editable(Store.tinted(arrow, store.state.tint) ?? arrow) }.explained(L("Kies een beeld dat je ziet zolang je de muisknop indrukt."))
+                                if arrow.pressed != nil { Button(L("Verwijderen")) { store.removePressed(arrow) }.explained(L("Haal het klikbeeld weg.")) }
                             }
                         }
                         Spacer(minLength: 0)
                     }
                     SettingRow(title: L("Cursorgrootte bij klikken")) {
-                        Text("\(Int((e.pressScale * 100).rounded()))%").foregroundStyle(.secondary).monospacedDigit()
-                        Slider(value: Binding(get: { e.pressScale }, set: { store.effects.pressScale = ($0 * 20).rounded() / 20 }), in: 0.5...1.5) { Text(L("Cursorgrootte bij klikken")) }.frame(width: 190)
+                        Text("\(Int((e.pressScale * 100).rounded()))%").foregroundStyle(Color.quiet).monospacedDigit()
+                        Slider(value: Binding(get: { e.pressScale }, set: { store.effects.pressScale = ($0 * 20).rounded() / 20 }), in: 0.5...1.5) { Text(L("Cursorgrootte bij klikken")) }.frame(width: 190).explained(L("Maakt je cursor kleiner of groter zolang je klikt."))
                     }
                 } else {
-                    Text(L("Kies eerst bij stap 1 een eigen cursor.")).foregroundStyle(.secondary)
+                    Text(L("Kies eerst bij stap 1 een eigen cursor.")).foregroundStyle(Color.quiet)
                 }
             }
         }) {
@@ -1130,22 +1135,22 @@ struct ClickView: View {
             if e.click != .none {
                 let isPicture = e.click == .emoji || e.click == .image, flies = [.burst, .rays, .confetti, .emoji].contains(e.click) || (e.click == .image && e.clickEmojiCount >= 1.5)
                 Details(store: store, place: .click) {
-                    store.slider(L("Grootte"), \.clickSize, 0.3...4, .words(L("klein"), L("groot")))
-                    store.slider(L("Duur"), \.clickLife, 0.3...4, .words(L("kort"), L("lang")))
-                    store.slider(L("Zichtbaarheid"), \.clickOpacity, 0.1...1, .words(L("doorzichtig"), L("vol")))
-                    if [.ring, .echo, .square, .rays].contains(e.click) { store.slider(L("Dikte"), \.clickWidth, 1...14, .points) }
-                    if [.burst, .rays, .confetti].contains(e.click) { store.slider(L("Aantal"), \.clickCount, 3...30, .count) }
-                    if isPicture { store.slider(L("Aantal"), \.clickEmojiCount, 1...10, .count) }
-                    if flies { store.slider(L("Vliegt hoe ver"), \.clickSpread, 0...3, .words(L("dichtbij"), L("ver"))) }
-                    if isPicture || flies { store.slider(L("Valt of stijgt"), \.clickFall, -300...300, .signed) }
-                    if isPicture || e.click == .burst || e.click == .rays { store.slider(L("Draait rond"), \.clickSpin, -2...2, .turns) }
+                    store.slider(L("Grootte"), \.clickSize, 0.3...4, .words(L("klein"), L("groot")), help: L("Hoe groot het effect bij een klik is."))
+                    store.slider(L("Duur"), \.clickLife, 0.3...4, .words(L("kort"), L("lang")), help: L("Hoe lang het effect na een klik te zien is."))
+                    store.slider(L("Zichtbaarheid"), \.clickOpacity, 0.1...1, .words(L("doorzichtig"), L("vol")), help: L("Hoe goed je het klikeffect ziet."))
+                    if [.ring, .echo, .square, .rays].contains(e.click) { store.slider(L("Dikte"), \.clickWidth, 1...14, .points, help: L("Hoe dik de lijnen van het klikeffect zijn.")) }
+                    if [.burst, .rays, .confetti].contains(e.click) { store.slider(L("Aantal"), \.clickCount, 3...30, .count, help: L("Hoeveel stukjes er bij een klik wegvliegen.")) }
+                    if isPicture { store.slider(L("Aantal"), \.clickEmojiCount, 1...10, .count, help: L("Hoeveel plaatjes er bij een klik verschijnen.")) }
+                    if flies { store.slider(L("Vliegt hoe ver"), \.clickSpread, 0...3, .words(L("dichtbij"), L("ver")), help: L("Hoe ver de stukjes van je klik wegvliegen.")) }
+                    if isPicture || flies { store.slider(L("Valt of stijgt"), \.clickFall, -300...300, .signed, help: L("Links stijgen de stukjes op, rechts vallen ze naar beneden.")) }
+                    if isPicture || e.click == .burst || e.click == .rays { store.slider(L("Draait rond"), \.clickSpin, -2...2, .turns, help: L("Laat het effect linksom of rechtsom draaien.")) }
                     if !isPicture {
-                        SettingRow(title: L("Elke klik een andere kleur")) { Toggle(L("Elke klik een andere kleur"), isOn: store.bind(\.clickRainbow)).toggleStyle(.switch).controlSize(.small) }
+                        SettingRow(title: L("Elke klik een andere kleur")) { Toggle(L("Elke klik een andere kleur"), isOn: store.bind(\.clickRainbow)).toggleStyle(.switch).controlSize(.small) }.explained(L("Geeft elke klik een nieuwe kleur."))
                         if !e.clickRainbow {
-                            SettingRow(title: L("Eigen klikkleur")) { ColorPicker(L("Klikkleur"), selection: store.color(\.clickColor), supportsOpacity: false) }
+                            SettingRow(title: L("Eigen klikkleur")) { ColorPicker(L("Klikkleur"), selection: store.color(\.clickColor), supportsOpacity: false) }.explained(L("De kleur van het klikeffect."))
                             SettingRow(title: L("Andere kleur bij rechts klikken")) {
-                                if e.clickRightOwn { ColorPicker(L("Andere kleur bij rechts klikken"), selection: store.color(\.clickRightColor), supportsOpacity: false) }
-                                Toggle(L("Andere kleur bij rechts klikken"), isOn: store.bind(\.clickRightOwn)).toggleStyle(.switch).controlSize(.small)
+                                if e.clickRightOwn { ColorPicker(L("Andere kleur bij rechts klikken"), selection: store.color(\.clickRightColor), supportsOpacity: false).explained(L("De kleur bij een klik met rechts.")) }
+                                Toggle(L("Andere kleur bij rechts klikken"), isOn: store.bind(\.clickRightOwn)).toggleStyle(.switch).controlSize(.small).explained(L("Geeft een klik met rechts een eigen kleur."))
                             }
                         }
                     }
@@ -1158,9 +1163,9 @@ struct ClickView: View {
 
     private func picture(_ title: String, _ face: CursorFace?) -> some View {
         VStack(spacing: 6) {
-            Group { if let face { FaceView(face: face, side: 56) } else { Image(systemName: "plus").font(.title2).foregroundStyle(.secondary).frame(width: 56, height: 56) } }
+            Group { if let face { FaceView(face: face, side: 56) } else { Image(systemName: "plus").font(.title2).foregroundStyle(Color.quiet).frame(width: 56, height: 56) } }
                 .padding(8).background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(Color.quiet)
         }
     }
 }
@@ -1176,12 +1181,12 @@ private struct SoundPanel: View {
                     Text(L("Geen")).tag("")
                     ForEach(ClickSound.system, id: \.self) { Text($0).tag($0) }
                     if e.clickSound.contains(".") { Text(L("Eigen geluid")).tag(e.clickSound) }
-                }
+                }.explained(L("Het geluid bij elke klik. Je hoort het meteen."))
                 .fixedSize()
-                Button(L("Eigen geluid…"), action: choose)
+                Button(L("Eigen geluid…"), action: choose).explained(L("Kies een geluid van je Mac."))
             }
             if !e.clickSound.isEmpty {
-                SettingRow(title: L("Volume")) { Slider(value: store.bind(\.clickVolume), in: 0.05...1) { Text(L("Volume")) } onEditingChanged: { if !$0 { play() } }.frame(width: 240) }
+                SettingRow(title: L("Volume")) { Slider(value: store.bind(\.clickVolume), in: 0.05...1) { Text(L("Volume")) } onEditingChanged: { if !$0 { play() } }.frame(width: 240) }.explained(L("Hoe hard het klikgeluid is."))
             }
         }
     }
@@ -1216,11 +1221,11 @@ private struct EmojiRow: View {
                     Text(e).font(.system(size: 22)).frame(maxWidth: .infinity).frame(height: 36)
                         .background(RoundedRectangle(cornerRadius: 8).fill(selection == e ? AnyShapeStyle(Color.accent.opacity(0.25)) : AnyShapeStyle(.clear)))
                         .contentShape(Rectangle())
-                }
+                }.explained(L("Gebruik deze emoji."))
                 .accessibilityAddTraits(selection == e ? .isSelected : [])
             }
             Button { choosing = true } label: { Image(systemName: "plus.circle").font(.title2).frame(width: 36, height: 36).contentShape(Rectangle()) }
-                .help(L("Kies een andere emoji")).accessibilityLabel(L("Kies een andere emoji"))
+                .explained(L("Kies een andere emoji")).accessibilityLabel(L("Kies een andere emoji"))
                 .popover(isPresented: $choosing, arrowEdge: .bottom) {
                     EmojiPicker { selection = $0; choosing = false }.padding(14).frame(width: 400, height: 420)
                 }
@@ -1246,7 +1251,7 @@ struct EffectTile: View {
             }
             .frame(maxWidth: .infinity)
             .modifier(Card(selected: selected, hovering: hovering))
-        }
+        }.explained(L("Kies dit effect. Je ziet het meteen bovenaan."))
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -1264,53 +1269,53 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                AppStylePicker(store: store)
-                Picker(L("Weergave"), selection: pref(\.mode)) { ForEach(Preferences.Mode.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented)
+                AppStylePicker(store: store).explained(L("De kleuren van dit venster. Je cursors veranderen niet."))
+                Picker(L("Weergave"), selection: pref(\.mode)) { ForEach(Preferences.Mode.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented).explained(L("Licht, donker of zoals macOS."))
                 LabeledContent(L("Accentkleur")) {
                     HStack(spacing: 6) {
                         accent(nil, 0)
                         ForEach(Array(Preferences.accents.enumerated()), id: \.offset) { i, c in accent(c, i + 1) }
                     }
                 }
-                Picker(L("Effect"), selection: pref(\.uiEffect)) { ForEach(UIEffect.allCases) { Text($0.title).tag($0) } }
+                Picker(L("Effect"), selection: pref(\.uiEffect)) { ForEach(UIEffect.allCases) { Text($0.title).tag($0) } }.explained(L("Iets dat achter dit venster beweegt, zoals sneeuw."))
             } header: { Text(L("Stijl van de app")) } footer: { Text(L("Alleen dit venster verandert, je cursors en effecten niet.")) }
             .id("style")
             Section(L("Algemeen")) {
-                Picker(L("Taal"), selection: pref(\.language)) { ForEach(Language.allCases) { Text($0.title).tag($0) } }
-                LabeledContent(L("Hoe werkt Curviko?")) { Button(L("Leid me rond")) { Tour.shared.start() } }
-                Toggle(L("Openen bij inloggen"), isOn: Binding(get: { store.launchAtLogin }, set: { store.launchAtLogin = $0 }))
-                Toggle(L("Toon dit venster bij het starten"), isOn: pref(\.windowAtLaunch))
+                Picker(L("Taal"), selection: pref(\.language)) { ForEach(Language.allCases) { Text($0.title).tag($0) } }.explained(L("De taal van Curviko."))
+                LabeledContent(L("Hoe werkt Curviko?")) { Button(L("Leid me rond")) { Tour.shared.start() }.explained(L("Een korte rondleiding langs de pagina's.")) }
+                Toggle(L("Openen bij inloggen"), isOn: Binding(get: { store.launchAtLogin }, set: { store.launchAtLogin = $0 })).explained(L("Start Curviko vanzelf als je Mac opstart."))
+                Toggle(L("Toon dit venster bij het starten"), isOn: pref(\.windowAtLaunch)).explained(L("Opent dit venster als Curviko start. Uit: Curviko start stil."))
                 Toggle(isOn: pref(\.menuIcon)) {
                     Text(L("Pictogram in de menubalk"))
                     Text(L("Zonder pictogram open je dit venster door Curviko nog eens te starten."))
-                }
+                }.explained(L("Toont Curviko in de menubalk bovenin je scherm."))
             }
             .id("general")
             Section(L("Cursor")) {
-                Toggle(L("Gebruik eigen cursors"), isOn: Binding(get: { store.cursorsEnabled }, set: { store.cursorsEnabled = $0 }))
+                Toggle(L("Gebruik eigen cursors"), isOn: Binding(get: { store.cursorsEnabled }, set: { store.cursorsEnabled = $0 })).explained(L("Uit: je ziet weer de gewone macOS-cursor. Effecten blijven."))
                 let off = !store.cursorsEnabled || store.design(for: .arrow) == nil
                 Toggle(isOn: Binding(get: { store.everywhere }, set: { store.everywhere = $0 })) {
                     Text(L("Overal mijn cursor"))
                     Text(off ? (store.cursorsEnabled ? L("Kies eerst een eigen pijl.") : L("Eigen cursors staan uit.")) : L("Je pijl ook bij links, tekst en vensterranden."))
-                }
+                }.explained(L("Gebruikt je pijl ook bij links, tekst en vensterranden."))
                 .disabled(off)
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("Zie je ergens toch de gewone pijl?"))
-                        Text(L("Zet je cursor opnieuw neer. Curviko doet dit ook vanzelf als je van app wisselt.")).font(.caption).foregroundStyle(.secondary)
+                        Text(L("Zet je cursor opnieuw neer. Curviko doet dit ook vanzelf als je van app wisselt.")).font(.caption).foregroundStyle(Color.quiet)
                     }
                     Spacer()
-                    Button(L("Herstel cursor")) { store.repairCursors() }
+                    Button(L("Herstel cursor")) { store.repairCursors() }.explained(L("Zet je eigen cursor opnieuw neer."))
                 }
                 .disabled(!store.cursorsEnabled)
             }
             .id("cursor")
             Section(L("Effecten")) {
-                Toggle(L("Toon effecten"), isOn: Binding(get: { store.effects.enabled }, set: { store.effects.enabled = $0 }))
+                Toggle(L("Toon effecten"), isOn: Binding(get: { store.effects.enabled }, set: { store.effects.enabled = $0 })).explained(L("Uit: geen onscherpte, spoor of klikeffect. Je cursor blijft."))
                 Toggle(isOn: Binding(get: { store.effects.pauseInFullScreen }, set: { store.effects.pauseInFullScreen = $0 })) {
                     Text(L("Pauzeer effecten in schermvullende apps"))
                     if store.mode == .presentation { Text(L("De presentatiestand staat aan en werkt daar juist wel.")) }
-                }
+                }.explained(L("Geen effecten in games en video's die het hele scherm vullen."))
                 .disabled(store.mode == .presentation)
                 Toggle(isOn: Binding(get: { store.prefs.saveEnergy }, set: { on in
                     var p = store.prefs
@@ -1320,20 +1325,20 @@ struct SettingsView: View {
                 })) {
                     Text(L("Energie besparen"))
                     Text(L("Tekent effecten met hooguit 60 beelden per seconde."))
-                }
+                }.explained(L("Gebruikt minder stroom; effecten bewegen iets minder soepel."))
                 Picker(L("Op de batterij"), selection: pref(\.battery)) {
                     // Saving energy all the time already covers the battery.
                     ForEach(BatteryMode.allCases.filter { $0 != .save || !store.prefs.saveEnergy }) { Text($0.title).tag($0) }
-                }
-                if NSScreen.screens.count > 1 || store.prefs.mainScreenOnly { Toggle(L("Alleen op het hoofdscherm"), isOn: pref(\.mainScreenOnly)) }
+                }.explained(L("Wat Curviko doet als je Mac niet aan de lader zit."))
+                if NSScreen.screens.count > 1 || store.prefs.mainScreenOnly { Toggle(L("Alleen op het hoofdscherm"), isOn: pref(\.mainScreenOnly)).explained(L("Effecten alleen op je hoofdscherm, niet op andere schermen.")) }
             }
             .id("effects")
             Section {
                 HStack {
-                    Button(L("Exporteer…"), action: export)
-                    Button(L("Importeer…"), action: chooseImport)
+                    Button(L("Exporteer…"), action: export).explained(L("Bewaar al je cursors, thema's en instellingen in één bestand."))
+                    Button(L("Importeer…"), action: chooseImport).explained(L("Haal alles terug uit een reservekopie. Curviko vraagt het eerst."))
                     Spacer()
-                    Button(L("Alles terug naar het begin…"), role: .destructive) { resetting = true }
+                    Button(L("Alles terug naar het begin…"), role: .destructive) { resetting = true }.explained(L("Wist je eigen cursors en thema's. Curviko vraagt het eerst."))
                 }
             } header: { Text(L("Reservekopie")) } footer: { Text(L("Alle eigen cursors, thema's en instellingen in één bestand.")) }
             .id("backup")
@@ -1343,62 +1348,62 @@ struct SettingsView: View {
                         HStack(spacing: 6) {
                             Text("Curviko " + Updater.version)
                             Text(L("Bèta")).font(.caption.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 1)
-                                .background(Color.orange.opacity(0.2), in: Capsule()).foregroundStyle(.orange)
+                                .background(Color.notice.opacity(0.14), in: Capsule()).foregroundStyle(Color.notice)
                         }
                         if let new = store.newVersion, !store.isUpdating {
                             Text(String(format: L("Versie %@ staat klaar. Je cursors en instellingen blijven bewaard."), new.version))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(Color.quiet)
                         } else if let note = store.updateNote {
-                            Text(note).font(.caption).foregroundStyle(.secondary)
+                            Text(note).font(.caption).foregroundStyle(Color.quiet)
                         }
                     }
                     Spacer()
                     if store.isUpdating {
                         ProgressView().controlSize(.small)
                     } else if let new = store.newVersion {
-                        Button(String(format: L("Bijwerken naar %@"), new.version)) { store.installUpdate() }.buttonStyle(.borderedProminent)
+                        Button(String(format: L("Bijwerken naar %@"), new.version)) { store.installUpdate() }.buttonStyle(.familyMain).explained(L("Haalt de nieuwe versie en start Curviko opnieuw. Je instellingen blijven."))
                     } else {
-                        Button(L("Zoek naar updates")) { store.checkNow() }.disabled(store.updateNote == L("Zoeken…"))
+                        Button(L("Zoek naar updates")) { store.checkNow() }.disabled(store.updateNote == L("Zoeken…")).explained(L("Kijkt nu of er een nieuwe versie is."))
                     }
                 }
                 OfflineNotice(.updates, dutch: !Language.isEnglish)
                 Toggle(isOn: pref(\.checkForUpdates)) {
                     Text(L("Elke dag naar updates zoeken"))
                     Text(L("Vraagt GitHub alleen wat de nieuwste versie is. Er gaat niets over jou of je Mac mee."))
-                }
+                }.explained(L("Kijkt één keer per dag of er een nieuwe versie is."))
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("Curviko is nog in bèta"))
-                        Text(L("We werken hard aan een volledige versie. Zie je iets geks? Laat het ons weten.")).font(.caption).foregroundStyle(.secondary)
+                        Text(L("We werken hard aan een volledige versie. Zie je iets geks? Laat het ons weten.")).font(.caption).foregroundStyle(Color.quiet)
                     }
                     Spacer()
                     Button(L("Meld een probleem")) { NSWorkspace.shared.open(ProblemReport.url(kind: store.cursorKind)) }
-                        .help(L("Opent GitHub met je macOS-versie en Mac-model al ingevuld. Verder gaat er niets mee."))
+                        .explained(L("Opent GitHub met je macOS-versie en Mac-model al ingevuld. Verder gaat er niets mee."))
                 }
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("Logbestand"))
-                        Text(L("Wat er misging, zodat een probleem te vinden is. Het blijft op je Mac.")).font(.caption).foregroundStyle(.secondary)
+                        Text(L("Wat er misging, zodat een probleem te vinden is. Het blijft op je Mac.")).font(.caption).foregroundStyle(Color.quiet)
                     }
                     Spacer()
                     Button(L("Toon in Finder")) {
                         Log.info("Log opened from Settings")
                         Log.flush()
                         NSWorkspace.shared.activateFileViewerSelecting([Log.file])
-                    }
+                    }.explained(L("Opent de map met het logbestand."))
                 }
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("Steun Curviko"))
-                        Text(L("Alles blijft gratis. Een koffie helpt ons verder te bouwen.")).font(.caption).foregroundStyle(.secondary)
+                        Text(L("Alles blijft gratis. Een koffie helpt ons verder te bouwen.")).font(.caption).foregroundStyle(Color.quiet)
                     }
                     Spacer()
                     CoffeeButton(dutch: !Language.isEnglish)
                 }
                 HStack {
-                    Text(L("Na stoppen komt de normale macOS-cursor terug.")).font(.caption).foregroundStyle(.secondary)
+                    Text(L("Na stoppen komt de normale macOS-cursor terug.")).font(.caption).foregroundStyle(Color.quiet)
                     Spacer()
-                    Button(L("Stop Curviko")) { NSApp.terminate(nil) }
+                    Button(L("Stop Curviko")) { NSApp.terminate(nil) }.explained(L("Sluit Curviko af. De gewone macOS-cursor komt terug."))
                 }
             }
             .id("about")
@@ -1406,7 +1411,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .modifier(SectionJumps())
         // The theme of the window shows around the groups.
-        .scrollContentBackground(store.prefs.uiTheme == .standard ? .automatic : .hidden)
+        .scrollContentBackground(.hidden)
         .frame(maxWidth: 640)
         .alert(L("Alles terug naar het begin?"), isPresented: $resetting) {
             Button(L("Verwijder alles"), role: .destructive) { store.reset() }
@@ -1427,13 +1432,13 @@ struct SettingsView: View {
 
     private func accent(_ c: RGBA?, _ i: Int) -> some View {
         let on = store.prefs.accent == c
-        let auto = store.prefs.uiTheme == .standard ? L("Zelfde als macOS") : L("Kleur van het thema")
+        let auto = L("Kleur van het thema")
         return Button { store.prefs.accent = c } label: {
-            Circle().fill(c.map { AnyShapeStyle($0.color) } ?? (store.prefs.uiTheme == .standard ? AnyShapeStyle(AngularGradient(colors: [.blue, .purple, .red, .orange, .green, .blue], center: .center)) : AnyShapeStyle(UIStyle.accent(Preferences(theme: store.prefs.uiTheme)))))
+            Circle().fill(c.map { AnyShapeStyle($0.color) } ?? AnyShapeStyle(UIStyle.accent(Preferences(theme: store.prefs.uiTheme))))
                 .frame(width: 18, height: 18).padding(3)
                 .overlay(Circle().strokeBorder(on ? Color.primary : .clear, lineWidth: 2)).contentShape(Circle())
         }
-        .buttonStyle(.plain).help(c == nil ? auto : "")
+        .buttonStyle(.plain).explained(c == nil ? auto : L("Geef knoppen en keuzes in dit venster deze kleur."))
         .accessibilityLabel(c == nil ? auto : L("Kleur") + " \(i)").accessibilityAddTraits(on ? .isSelected : [])
     }
 

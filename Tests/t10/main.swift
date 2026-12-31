@@ -50,7 +50,7 @@ func check(_ n: String, _ ok: Bool) { print(ok ? "ok  " : "FAIL", n); if !ok { f
         try! rep.representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent(n)); win.close() }
     Language.isEnglish = true; store.prefs.language = .english
     store.automation.times = [.init(minute: 480, theme: A), .init(minute: 1080, theme: B), .init(minute: 1320, theme: nil)]; store.automation.mode = .times; store.automation.apps = [.init(app: "com.apple.Safari", theme: C), .init(app: "com.apple.TextEdit", theme: A)]; store.prefs.pausedApps = ["com.apple.TextEdit"]; store.toggleFavorite(T[1]); store.toggleFavorite(T[3])
-    shot(ContentView(store: store, page: .automatic), 900, 820, "auto.png"); store.automation.mode = .shuffle; store.effects.enabled = false; shot(ContentView(store: store, page: .automatic), 780, 760, "auto2.png", dark: true); shot(ContentView(store: store), 900, 620, "themas.png")
+    shot(ContentView(store: store, page: .tools), 900, 2400, "auto.png"); store.automation.mode = .shuffle; store.effects.enabled = false; shot(ContentView(store: store, page: .tools), 780, 2400, "auto2.png", dark: true); shot(ContentView(store: store), 900, 620, "themas.png")
     sc.restoreAll(); print(fails == 0 ? "ALLES GOED" : "\(fails) MISLUKT"); exit(fails == 0 ? 0 : 1)
 }
 MainActor.assumeIsolated { run() }

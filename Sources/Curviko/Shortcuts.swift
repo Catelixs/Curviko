@@ -212,7 +212,7 @@ struct ShortcutField: View {
         let isRecording = recorder.action == action, key = store.prefs.key(action)
         HStack(spacing: 6) {
             if isRecording, recorder.isWrong {
-                Text(L("Gebruik twee van ⌃ ⌥ ⇧ ⌘, of een F-toets.")).font(.caption).foregroundStyle(.secondary)
+                Text(L("Gebruik twee van ⌃ ⌥ ⇧ ⌘, of een F-toets.")).font(.caption).foregroundStyle(Color.quiet)
             } else if !isRecording, key != nil, store.refusedKeys.contains(action) {
                 Text(L("Al in gebruik")).font(.caption).foregroundStyle(.red)
             }
@@ -221,10 +221,10 @@ struct ShortcutField: View {
             } label: {
                 Text(isRecording ? L("Druk op toetsen…") : key?.title ?? L("Geen")).frame(minWidth: 108)
                     .foregroundStyle(isRecording ? Color.accent : key == nil ? .secondary : .primary)
-            }
+            }.explained(L("Klik en druk je nieuwe sneltoets in."))
             .accessibilityLabel(L("Sneltoets") + " " + action.title)
-            Button { recorder.stop(); store.prefs.set(nil, for: action) } label: { Image(systemName: "xmark.circle.fill") }
-                .buttonStyle(.borderless).foregroundStyle(.secondary).help(L("Geen sneltoets")).accessibilityLabel(L("Geen sneltoets"))
+            Button { recorder.stop(); store.prefs.set(nil, for: action) } label: { Image(systemName: "xmark.circle.fill") }.explained(L("Haal deze sneltoets weg."))
+                .buttonStyle(.borderless).foregroundStyle(Color.quiet).explained(L("Geen sneltoets")).accessibilityLabel(L("Geen sneltoets"))
                 .opacity(key == nil ? 0 : 1).disabled(key == nil)
         }
     }
