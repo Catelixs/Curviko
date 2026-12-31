@@ -33,7 +33,7 @@ enum Part: Int, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .cursor: return L("Cursor")
-        case .effect: return L("Effect")
+        case .effect: return L("Onscherpte")
         case .trail: return L("Spoor")
         case .click: return L("Klikken")
         }
@@ -249,6 +249,17 @@ struct ThemesView: View {
             .padding(20)
         }
         .modifier(SaveTheme(store: store, isPresented: $naming))
+        // Drop a theme to open it, or a picture to make a cursor of it, right from the first page.
+        .dropDestination(for: URL.self) { urls, _ in
+            let themes = urls.filter { $0.pathExtension.lowercased() == ThemeFile.ending }, pictures = urls.filter { !themes.contains($0) }
+            if themes.reduce(false, { store.importTheme($1) || $0 }) { shelf = .own }
+            if !pictures.isEmpty {
+                SearchJumper.shared.part = .cursor
+                SearchJumper.shared.drop = pictures
+                customize()
+            }
+            return true
+        }
         .fileImporter(isPresented: $opening, allowedContentTypes: [ThemeFile.type], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
             if urls.reduce(false, { store.importTheme($1) || $0 }) { shelf = .own }
@@ -655,6 +666,7 @@ struct TryStage: View {
 
 struct CursorsView: View {
     @ObservedObject var store: Store
+    @ObservedObject private var jumper = SearchJumper.shared
     @ViewState private var role = CursorRole.arrow
     @ViewState private var making: Making?
     @ViewState private var importing = false
@@ -707,6 +719,9 @@ struct CursorsView: View {
             .padding(.bottom, 20)
         }
         .dropDestination(for: URL.self) { urls, _ in add(urls) }
+        // Pictures dropped on the page Themes arrive here.
+        .onAppear { takeDrop() }
+        .onChange(of: jumper.drop) { takeDrop() }
         .fileImporter(isPresented: $importing, allowedContentTypes: UTType.pictures,
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { add(urls) }
@@ -771,6 +786,13 @@ struct CursorsView: View {
 
     /// One picture opens in the editor; several at once, or a ready-made cursor, are added directly.
     @discardableResult
+    private func takeDrop() {
+        guard let urls = jumper.drop else { return }
+        jumper.drop = nil
+        role = .arrow
+        _ = add(urls)
+    }
+
     private func add(_ urls: [URL]) -> Bool {
         let designs = store.readFiles(urls, for: role)
         if designs.count == 1, case .sticker = designs[0].source { making = Making(design: designs[0]) } else { designs.forEach(store.put) }
@@ -936,11 +958,11 @@ struct BlurView: View {
             Details(store: store, place: .blur) {
                 if e.blur != .custom { Text(L("Verschuif iets, dan maak je er je eigen versie van.")).font(.callout).foregroundStyle(.secondary) }
                 slider(L("Lengte"), \.blurTime, 0.01...0.3, .milliseconds, preset: e.blur.shutter, help: L("Hoeveel van de beweging je terugziet."))
-                slider(L("Sterkte"), \.blurStrength, 0.05...1, .percent, preset: e.blur.opacity, help: L("Hoe duidelijk de waas is."))
+                slider(L("Sterkte"), \.blurStrength, 0.05...1, .words(L("zwak"), L("sterk")), preset: e.blur.opacity, help: L("Hoe duidelijk de waas is."))
                 slider(L("Ruimte ertussen"), \.blurGap, 1...40, .points, preset: 2.5, help: L("Klein is een zachte waas, groot zijn losse plaatjes."))
-                slider(L("Grootte aan het eind"), \.blurTail, 0...2, .percent, preset: 1, help: L("Laat de waas smaller of juist breder worden."))
+                slider(L("Grootte aan het eind"), \.blurTail, 0...2, .words(L("smal"), L("breed")), preset: 1, help: L("Laat de waas smaller of juist breder worden."))
                 slider(L("Begint bij snelheid"), \.blurFrom, 0...2000, .speed, preset: 250, help: L("Hoger: alleen bij snelle bewegingen."))
-                if e.art(.blur) != nil { store.slider(L("Grootte van het plaatje"), \.blurImageSize, 0.3...4, .percent) }
+                if e.art(.blur) != nil { store.slider(L("Grootte van het plaatje"), \.blurImageSize, 0.3...4, .words(L("klein"), L("groot"))) }
                 SettingRow(title: L("Eén kleur")) {
                     if e.blur == .custom, e.blurTinted { ColorPicker(L("Kleur"), selection: store.color(\.blurColor), supportsOpacity: false) }
                     Toggle(L("Eén kleur"), isOn: Binding(get: { e.blur == .custom && e.blurTinted }, set: { on in store.effects = changed(e) { $0.tuneBlur(); $0.blurTinted = on } })).toggleStyle(.switch).controlSize(.small)
@@ -977,15 +999,15 @@ struct TrailView: View {
             Details(store: store, place: .trail) {
                 store.slider(L("Lengte"), \.trailLife, 0.1...2, .milliseconds)
                 if e.trail != .ghosts { store.slider(e.trail == .emoji || e.trail == .image ? L("Grootte") : L("Dikte"), \.trailWidth, 2...48, .points) }
-                store.slider(L("Zichtbaarheid"), \.trailOpacity, 0.1...1, .percent)
-                if ![.ghosts, .bubbles].contains(e.trail) { store.slider(L("Wordt kleiner"), \.trailTaper, 0...1.4, .percent) }
-                if e.trail != .line { store.slider(L("Ruimte ertussen"), \.trailGap, 0.3...5, .percent) }
-                if loose { store.slider(L("Zwalkt opzij"), \.trailSpread, 0...4, .percent) }
+                store.slider(L("Zichtbaarheid"), \.trailOpacity, 0.1...1, .words(L("doorzichtig"), L("vol")))
+                if ![.ghosts, .bubbles].contains(e.trail) { store.slider(L("Wordt kleiner"), \.trailTaper, 0...1.4, .words(L("gelijk"), L("spits"))) }
+                if e.trail != .line { store.slider(L("Ruimte ertussen"), \.trailGap, 0.3...5, .words(L("klein"), L("groot"))) }
+                if loose { store.slider(L("Zwalkt opzij"), \.trailSpread, 0...4, .words(L("recht"), L("wild"))) }
                 if loose { store.slider(L("Valt of stijgt"), \.trailFall, -400...400, .signed) }
                 if e.trail == .image {
                     SettingRow(title: L("Wijst met de muis mee")) { Toggle(L("Wijst met de muis mee"), isOn: store.bind(\.trailAims)).toggleStyle(.switch).controlSize(.small) }
                 }
-                if e.trail == .emoji || (e.trail == .image && !e.trailAims) { store.slider(L("Scheef gezet"), \.trailTurn, 0...4, .percent) }
+                if e.trail == .emoji || (e.trail == .image && !e.trailAims) { store.slider(L("Scheef gezet"), \.trailTurn, 0...4, .words(L("recht"), L("scheef"))) }
                 if ![.ghosts, .emoji, .image].contains(e.trail) {
                     SettingRow(title: L("Regenboog")) { Toggle(L("Regenboog"), isOn: store.bind(\.rainbow)).toggleStyle(.switch).controlSize(.small) }
                     if !e.rainbow {
@@ -1016,9 +1038,11 @@ private struct Details<Content: View>: View {
 /// How the value next to a slider is written.
 enum DetailUnit {
     case percent, points, milliseconds, speed, count, signed, turns
+    /// A percentage with plain words at the two ends (from low to high); the number stays in the tooltip.
+    case words(String, String)
     @MainActor func text(_ v: Double) -> String {
         switch self {
-        case .percent: return "\(Int((v * 100).rounded()))%"
+        case .percent, .words: return "\(Int((v * 100).rounded()))%"
         case .points: return "\(Int(v.rounded())) pt"
         case .milliseconds: return v < 1 ? "\(Int((v * 1000).rounded())) ms" : String(format: "%.1f s", v)
         case .speed: return "\(Int(v.rounded())) pt/s"
@@ -1033,6 +1057,7 @@ enum DetailUnit {
         case .milliseconds: return (L("kort"), L("lang"))
         case .points: return (L("klein"), L("groot"))
         case .speed: return (L("langzaam"), L("snel"))
+        case .words(let low, let high): return (low, high)
         default: return nil
         }
     }
@@ -1105,13 +1130,13 @@ struct ClickView: View {
             if e.click != .none {
                 let isPicture = e.click == .emoji || e.click == .image, flies = [.burst, .rays, .confetti, .emoji].contains(e.click) || (e.click == .image && e.clickEmojiCount >= 1.5)
                 Details(store: store, place: .click) {
-                    store.slider(L("Grootte"), \.clickSize, 0.3...4, .percent)
-                    store.slider(L("Duur"), \.clickLife, 0.3...4, .percent)
-                    store.slider(L("Zichtbaarheid"), \.clickOpacity, 0.1...1, .percent)
+                    store.slider(L("Grootte"), \.clickSize, 0.3...4, .words(L("klein"), L("groot")))
+                    store.slider(L("Duur"), \.clickLife, 0.3...4, .words(L("kort"), L("lang")))
+                    store.slider(L("Zichtbaarheid"), \.clickOpacity, 0.1...1, .words(L("doorzichtig"), L("vol")))
                     if [.ring, .echo, .square, .rays].contains(e.click) { store.slider(L("Dikte"), \.clickWidth, 1...14, .points) }
                     if [.burst, .rays, .confetti].contains(e.click) { store.slider(L("Aantal"), \.clickCount, 3...30, .count) }
                     if isPicture { store.slider(L("Aantal"), \.clickEmojiCount, 1...10, .count) }
-                    if flies { store.slider(L("Vliegt hoe ver"), \.clickSpread, 0...3, .percent) }
+                    if flies { store.slider(L("Vliegt hoe ver"), \.clickSpread, 0...3, .words(L("dichtbij"), L("ver"))) }
                     if isPicture || flies { store.slider(L("Valt of stijgt"), \.clickFall, -300...300, .signed) }
                     if isPicture || e.click == .burst || e.click == .rays { store.slider(L("Draait rond"), \.clickSpin, -2...2, .turns) }
                     if !isPicture {

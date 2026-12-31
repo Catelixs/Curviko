@@ -101,6 +101,15 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
         check("break: deelnaam nooit verborgen of met mappen", [".verborgen", "../../x", " . ", ""].map(Store.fileName).allSatisfy { !$0.hasPrefix(".") && !$0.contains("/") && $0.hasSuffix("." + ThemeFile.ending) })
         check("emoji-familie blijft heel", "👨‍👩‍👧‍👦 thuis".limited(60) == "👨‍👩‍👧‍👦 thuis")
     }
+    // Small proposals S-02, S-09, S-10, C-08.
+    check("schuifjes met woorden: doorzichtig – vol", DetailUnit.words(L("doorzichtig"), L("vol")).ends?.low == L("doorzichtig") && DetailUnit.words("a", "b").text(0.8) == "80%")
+    check("stap 2 heet Onscherpte", Part.effect.title == L("Onscherpte"))
+    check("rondleiding noemt ⌘F", Tour.Step.begin.text.contains("⌘F"))
+    let dropped = out.appendingPathComponent("gesleept.png")
+    try! NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 64, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!.representation(using: .png, properties: [:])!.write(to: dropped)
+    SearchJumper.shared.part = .cursor; SearchJumper.shared.drop = [dropped]
+    shot(ContentView(store: store, page: .customize), 920, 480, "drop.png")
+    check("foto gesleept op Thema's komt aan bij de cursormaker", SearchJumper.shared.drop == nil && SearchJumper.shared.part == nil)
     // The search window itself, offscreen.
     let host = NSHostingView(rootView: SearchSheet(store: store, query: "kl") { _ in }.background(Color(nsColor: .windowBackgroundColor)))
     host.frame = CGRect(x: 0, y: 0, width: 460, height: 420)

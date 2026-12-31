@@ -128,6 +128,8 @@ final class SearchJumper: ObservableObject {
     static let shared = SearchJumper()
     @Published var part: Part?
     @Published var section: String?
+    /// Pictures dropped on the page Themes, for the cursor maker.
+    @Published var drop: [URL]?
 }
 
 /// The search window of ⌘F: type, then pick with the arrow keys and return, or click.

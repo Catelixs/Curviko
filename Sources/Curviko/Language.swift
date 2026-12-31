@@ -24,6 +24,9 @@ enum Language: String, Codable, CaseIterable, Identifiable {
 
     /// For a new language: add a case and a second table.
     static let table: [String: String] = [
+        "Onscherpte": "Blur", "Je kunt alles later nog veranderen. Zoek je iets? Druk op ⌘F.": "You can change everything later. Looking for something? Press ⌘F.",
+        "zwak": "weak", "sterk": "strong", "smal": "narrow", "breed": "wide", "doorzichtig": "faint", "vol": "solid", "gelijk": "even", "spits": "pointed",
+        "recht": "straight", "wild": "wild", "dichtbij": "near", "ver": "far", "scheef": "tilted",
         "Je hebt al %d eigen buddy's. Verwijder er eerst een.": "You already have %d buddies of your own. Delete one first.", "Deel…": "Share…",
         "De gewone macOS-cursor komt terug als je uitlogt en weer inlogt. Curviko had er geen reservekopie meer van.": "The normal macOS cursor comes back when you log out and in again. Curviko no longer had a backup of it.", "Zoeken": "Search", "Zoeken (⌘F)": "Search (⌘F)", "Zoek een instelling, thema of effect": "Search for a setting, theme or effect",
         "Bijvoorbeeld: spoor, confetti, sneltoetsen of taal.": "For example: trail, confetti, shortcuts or language.",
@@ -419,7 +422,7 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         "Klaar! Hoe wil je beginnen?": "Ready! How do you want to begin?",
         "Je eigen cursor, sporen, klikeffecten en een buddy op je scherm. Zal ik je even rondleiden? Het duurt nog geen minuut.": "Your own cursor, trails, click effects and a buddy on your screen. Shall I show you around? It takes less than a minute.",
         "Eén klik verandert je cursor en de effecten tegelijk. Ga met de muis op een thema staan om het te zien bewegen.": "One click changes your cursor and its effects at once. Hover over a theme to see it move.",
-        "Kies stap voor stap: cursor, effect, spoor en klik. Probeer alles eerst uit in het vak. Met Emoji, Foto of GIF, Vorm en Pixel art maak je je eigen cursor.": "Choose step by step: cursor, effect, trail and click. Try everything in the box first. With Emoji, Photo or GIF, Shape and Pixel art you make your own cursor.",
+        "Kies stap voor stap: cursor, onscherpte, spoor en klik. Probeer alles eerst uit in het vak. Met Emoji, Foto of GIF, Vorm en Pixel art maak je je eigen cursor.": "Choose step by step: cursor, blur, trail and click. Try everything in the box first. With Emoji, Photo or GIF, Shape and Pixel art you make your own cursor.",
         "kort": "short", "lang": "long", "klein": "small", "groot": "large", "langzaam": "slow", "snel": "fast",
         "Bewegingsonscherpte": "Motion blur", "Gewone cursor": "Plain cursor",
         "Terug naar de gewone macOS-cursor, zonder effecten. Met ⌘Z krijg je je thema terug.": "Back to the plain macOS cursor, without effects. ⌘Z brings your theme back.",
@@ -431,7 +434,7 @@ enum Language: String, Codable, CaseIterable, Identifiable {
         "Bij Handig vind je je cursor snel terug, en bij Automatisch wisselt Curviko vanzelf, bijvoorbeeld 's avonds. Ook met een sneltoets.": "Tools help you find your cursor quickly, and with Automatic, Curviko switches by itself, for example in the evening. Also with a keyboard shortcut.",
         "Hier kies je hoe Curviko zelf eruitziet: kleuren, en sneeuw of sterren op de achtergrond. Je cursors veranderen niet mee.": "Here you choose how Curviko itself looks: colours, and snow or stars in the background. Your cursors do not change along.",
         "Open Curviko weer met de cursor rechtsboven in de menubalk, of door Curviko nog eens te starten. Alles wordt vanzelf bewaard.": "Open Curviko again with the cursor at the top right in the menu bar, or by starting Curviko again. Everything is saved automatically.",
-        "Je kunt alles later nog veranderen.": "You can change everything later.",
+
         "Sla over": "Skip",
         "Kies een kant-en-klaar thema": "Choose a ready-made theme",
         "Met één klik een nieuwe cursor": "A new cursor with one click",

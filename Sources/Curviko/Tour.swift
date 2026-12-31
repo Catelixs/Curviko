@@ -57,12 +57,12 @@ import SwiftUI
             switch self {
             case .welcome: return L("Je eigen cursor, sporen, klikeffecten en een buddy op je scherm. Zal ik je even rondleiden? Het duurt nog geen minuut.")
             case .themes: return L("Eén klik verandert je cursor en de effecten tegelijk. Ga met de muis op een thema staan om het te zien bewegen.")
-            case .customize: return L("Kies stap voor stap: cursor, effect, spoor en klik. Probeer alles eerst uit in het vak. Met Emoji, Foto of GIF, Vorm en Pixel art maak je je eigen cursor.")
+            case .customize: return L("Kies stap voor stap: cursor, onscherpte, spoor en klik. Probeer alles eerst uit in het vak. Met Emoji, Foto of GIF, Vorm en Pixel art maak je je eigen cursor.")
             case .buddies: return L("Een klein vriendje dat over je scherm loopt of op ontdekking gaat. Pak het op en zet het ergens anders neer.")
             case .tools: return L("Bij Handig vind je je cursor snel terug, en bij Automatisch wisselt Curviko vanzelf, bijvoorbeeld 's avonds. Ook met een sneltoets.")
             case .style: return L("Hier kies je hoe Curviko zelf eruitziet: kleuren, en sneeuw of sterren op de achtergrond. Je cursors veranderen niet mee.")
             case .close: return L("Open Curviko weer met de cursor rechtsboven in de menubalk, of door Curviko nog eens te starten. Alles wordt vanzelf bewaard.")
-            case .begin: return L("Je kunt alles later nog veranderen.")
+            case .begin: return L("Je kunt alles later nog veranderen. Zoek je iets? Druk op ⌘F.")
             }
         }
     }
