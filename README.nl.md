@@ -47,7 +47,8 @@ Tot zes tegelijk. Elk maatje volgt je cursor of gaat zelf op ontdekking: het loo
 - **Buddy's in alle soorten:** een kat, hond, spookje, robot of ruimteschip in je eigen kleuren, pixeldieren, beestjes en monstertjes, of je eigen van een foto, GIF of sprite sheet.
 - **Handige hulpjes:** vind mijn cursor, spotlight, markering, presentatie- en spelmodus, de cursor verbergen als hij stilstaat, geselecteerde tekst voorlezen.
 - **Automatische thema's:** wissel mee met licht en donker, op vaste tijden, met de seizoenen en feestdagen, willekeurig, of per app.
-- **Deel een thema:** klik met rechts op een van je thema's en kies **Delen als bestand…**. Je vriend dubbelklikt op het bestand en heeft het ook, met je eigen plaatjes.
+- **Vind alles met ⌘F:** typ een woord als *spoor*, *confetti* of *sneltoetsen* en spring meteen naar die instelling, dat thema of effect.
+- **Deel een thema:** klik op **Deel…** bij een van je thema's, of klik er met rechts op en kies **Delen als bestand…**. Je vriend dubbelklikt op het bestand en heeft het ook, met je eigen plaatjes.
 - **Gewone cursor in één klik:** terug naar de gewone macOS-cursor terwijl je dingen probeert; ⌘Z geeft je thema terug.
 - **Licht voor je Mac:** er wordt niets getekend als de muis stilstaat. Bespaar stroom op de batterij, of zet de effecten daar uit.
 - **Jouw stijl voor het venster:** thema's voor het venster zelf, licht of donker, en je eigen accentkleur.
@@ -79,7 +80,7 @@ xattr -dr com.apple.quarantine /Applications/Curviko.app
 <summary><b>Eerste stappen, updates en verwijderen</b></summary>
 
 - De eerste keer opent Curviko met een korte rondleiding. Je kunt hem overslaan en later terugvinden via **Instellingen → Leid me rond**.
-- **Thema's:** klik op een thema, en je cursor en zijn effecten veranderen meteen. **Aanpassen:** verander de cursor, het effect, het spoor en de klik stap voor stap, en probeer ze uit in het vak bovenaan.
+- **Thema's:** klik op een thema, en je cursor en zijn effecten veranderen meteen. **Aanpassen:** verander de cursor, de onscherpte, het spoor en de klik stap voor stap, en probeer ze uit in het vak bovenaan.
 - Sluit het venster: Curviko blijft werken. Open het weer met het cursor-icoon in de menubalk. **Stop Curviko** daar geeft je je gewone cursor terug.
 - **Updates:** Curviko kijkt één keer per dag. Is er een nieuwe versie, dan verschijnt **Bijwerken naar …** in de menubalk en in Instellingen: één klik, en je cursors en instellingen blijven. Je kunt het kijken uitzetten via **Instellingen → Over Curviko**.
 - **Verwijderen:** stop Curviko, zet **Openen bij inloggen** uit als je dat aanzette, en sleep de app naar de prullenmand. Verwijder `~/Library/Application Support/Curviko` om ook je instellingen weg te halen.

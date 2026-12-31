@@ -47,7 +47,8 @@ Up to six at once. Each one follows your cursor or explores by itself: it walks 
 - **Buddies of every kind:** a cat, dog, ghost, robot or spaceship in your own colours, pixel animals, bugs and little monsters, or your own from a photo, GIF or sprite sheet.
 - **Handy tools:** find my cursor, spotlight, highlight, presentation and game mode, hide the cursor when it rests, read selected text aloud.
 - **Automatic themes:** switch with light and dark mode, at set times, with the seasons and holidays, at random, or per app.
-- **Share a theme:** right-click one of your themes and choose **Share as File…**. Your friend double-clicks the file and has it too, with your own pictures.
+- **Find anything with ⌘F:** type a word like *trail*, *confetti* or *shortcuts* and jump straight to that setting, theme or effect.
+- **Share a theme:** click **Share…** on one of your themes, or right-click it and choose **Share as File…**. Your friend double-clicks the file and has it too, with your own pictures.
 - **Plain cursor in one click:** back to the normal macOS cursor while you try things; ⌘Z brings your theme back.
 - **Light on your Mac:** nothing is drawn while the mouse rests. Save energy on battery, or turn effects off there.
 - **Your style for the window:** themes for the window itself, light or dark, and your own accent colour.
@@ -79,7 +80,7 @@ xattr -dr com.apple.quarantine /Applications/Curviko.app
 <summary><b>First steps, updates and removing</b></summary>
 
 - The first time, Curviko opens with a short tour. You can skip it and find it again under **Settings → Show me around**.
-- **Themes:** click a theme, and your cursor and its effects change at once. **Customise:** change the cursor, effect, trail and click one step at a time, and try them in the box at the top.
+- **Themes:** click a theme, and your cursor and its effects change at once. **Customise:** change the cursor, blur, trail and click one step at a time, and try them in the box at the top.
 - Close the window: Curviko keeps working. Open it again with the cursor icon in the menu bar. **Quit Curviko** there gives you your normal cursor back.
 - **Updates:** Curviko looks once a day. When there is a new version, **Update to …** appears in the menu bar and under Settings: one click, and your cursors and settings are kept. You can turn the check off under **Settings → About Curviko**.
 - **Remove:** quit Curviko, turn off **Open at login** if you turned it on, and drag the app to the Trash. Delete `~/Library/Application Support/Curviko` to remove your settings too.

@@ -38,7 +38,7 @@ enum SearchIndex {
         return [
             // Customize
             Entry(title: L("Cursor"), words: [L("Mijn cursors"), L("Foto of GIF"), L("Vorm"), L("Emoji"), L("Animatie")], jump: .part(.cursor), symbol: "cursorarrow"),
-            Entry(title: L("Bewegingsonscherpte"), jump: .part(.effect), symbol: "wind"),
+            Entry(title: L("Bewegingsonscherpte"), words: [L("Onscherpte")], jump: .part(.effect), symbol: "wind"),
             Entry(title: L("Spoor"), words: [L("Lengte"), L("Dikte"), L("Regenboog"), L("Eigen spoorkleuren")], jump: .part(.trail), symbol: "scribble"),
             Entry(title: L("Effect bij het klikken"), words: [L("Klikken"), L("Elke klik een andere kleur"), L("Eigen klikkleur")], jump: .part(.click), symbol: "cursorarrow.click"),
             Entry(title: L("Geluid bij klikken"), words: [L("Geluid"), L("Volume")], jump: .part(.click), symbol: "speaker.wave.2"),
